@@ -126,20 +126,6 @@ Codepad 4 ships with a dedicated `mcp` thread (`http://localhost:7901/mcp` in pr
 
 ---
 
-## Development Mode
-
-When `NODE_ENV` is not `production`, Codepad runs in development mode on ports `443` (HTTPS) and `7900` (MCP).
-
-Dev-mode password login (`******` for any username) is **disabled by default**. To opt in on an isolated development host, add the following to `.env` and restart:
-
-```bash
-ALLOW_DEVEL_LOGIN=1
-```
-
-Production mode always ignores this flag.
-
----
-
 ## Documentation
 
 - [Codepad Modules Reference](@codepad-modules/documentation.md)
