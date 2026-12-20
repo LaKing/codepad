@@ -1,0 +1,4 @@
+# Known module.md files whose first line is not "# <module-name> - <description>", read by check-module-md-headings.mjs.
+# One module.md path per line. The list may only shrink: fixing a heading (issue "Fix the current modularity violations")
+# removes its line and lowers CEILING in check-module-md-headings.mjs by one. Never add a line.
+# Empty since Modularity 15a: every heading is fixed and CEILING is 0.

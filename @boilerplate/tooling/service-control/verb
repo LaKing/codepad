@@ -1,0 +1,157 @@
+#!/bin/bash
+## Boilerplate control helper — installed root-owned at /usr/libexec/boilerplate-control/verb
+## and executed only by socket-activated services with FIXED arguments:
+##     verb <instance> <unit.service> <start|stop|restart|reset-failed>
+## It reads no input. It prints exactly one result record to stdout (the client's
+## socket) and nothing else. Diagnostics go to stderr (the journal).
+##
+## Contract: hold the instance lock for the whole critical section (state check,
+## command, final state); refuse to submit when systemd reports an outstanding
+## job or a transitional state — a job outlives a timed-out helper; report a
+## bounded timeout as `timeout` and never retry.
+##
+## Test seams (never set by socket units; a client cannot set the service's
+## environment): BOILERPLATE_CONTROL_SYSTEMCTL, BOILERPLATE_CONTROL_RUN,
+## BOILERPLATE_CONTROL_TIMEOUT (seconds), BOILERPLATE_CONTROL_QUERY_TIMEOUT and
+## BOILERPLATE_CONTROL_QUERY_KILL_AFTER (seconds, accepted by timeout(1)). The
+## rendered control unit carries no environment (service-control-contract
+## selftest), so production always runs the defaults: a state query gets 5 s,
+## then SIGKILL 2 s later.
+set -uo pipefail
+
+SYSTEMCTL=${BOILERPLATE_CONTROL_SYSTEMCTL:-/usr/bin/systemctl}
+RUN_DIRECTORY=${BOILERPLATE_CONTROL_RUN:-/run/boilerplate-control}
+COMMAND_TIMEOUT=${BOILERPLATE_CONTROL_TIMEOUT:-75}
+QUERY_TIMEOUT=${BOILERPLATE_CONTROL_QUERY_TIMEOUT:-5}
+QUERY_KILL_AFTER=${BOILERPLATE_CONTROL_QUERY_KILL_AFTER:-2}
+EMITTED=0
+
+sanitize()
+{
+    printf '%s' "$1" | tr -c 'A-Za-z0-9_./:@-' '_' | cut -c1-64
+}
+
+emit()
+{
+    # One record, once, bounded. Keys are fixed by the caller; values sanitized.
+    [ "$EMITTED" -eq 0 ] || return 0
+    EMITTED=1
+    local out="result=$1 verb=$VERB unit=$UNIT"
+    shift
+    local pair
+    for pair in "$@"
+    do
+        [ -n "${pair#*=}" ] || continue
+        out="$out ${pair%%=*}=$(sanitize "${pair#*=}")"
+    done
+    printf '%s\n' "${out:0:511}"
+}
+
+if [ "$#" -ne 3 ]
+then
+    echo "verb: expected <instance> <unit> <verb>" >&2
+    exit 64
+fi
+INSTANCE=$1
+UNIT=$2
+VERB=$3
+[[ "$INSTANCE" =~ ^[a-f0-9]{12}$ ]] || { echo "verb: bad instance" >&2; exit 64; }
+[[ "$UNIT" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*\.service$ ]] || { echo "verb: bad unit" >&2; exit 64; }
+case "$VERB" in
+    start|stop|restart|reset-failed) ;;
+    *) echo "verb: bad verb" >&2; exit 64 ;;
+esac
+
+# --- lock: held on fd 9 from here to exit, released by the kernel on death ---
+LOCK="$RUN_DIRECTORY/$INSTANCE.lock"
+HOLDER="$RUN_DIRECTORY/$INSTANCE.holder"
+if ! exec 9>> "$LOCK"
+then
+    emit failed reason=lock-unavailable
+    exit 0
+fi
+if ! flock -n 9
+then
+    holder=""
+    [ -r "$HOLDER" ] && holder=$(head -c 32 "$HOLDER" 2>/dev/null | tr -d '\n')
+    emit busy reason=lock-held "holder=$holder"
+    exit 0
+fi
+printf '%s\n' "$VERB" > "$HOLDER" 2>/dev/null || true
+
+# --- state before submitting anything -----------------------------------------
+query()
+{
+    # 9>&- : children never inherit the lock fd, so a command that outlives
+    # this helper cannot keep the instance lock alive.
+    timeout -k "$QUERY_KILL_AFTER" "$QUERY_TIMEOUT" "$SYSTEMCTL" show -p Job,LoadState,ActiveState,SubState,Result,NRestarts -- "$UNIT" 2>/dev/null 9>&-
+}
+parse()
+{
+    JOB=""; LOAD=""; ACTIVE=""; SUB=""; UNIT_RESULT=""; NRESTARTS=""
+    local line
+    while IFS= read -r line
+    do
+        case "$line" in
+            Job=*) JOB=${line#Job=} ;;
+            LoadState=*) LOAD=${line#LoadState=} ;;
+            ActiveState=*) ACTIVE=${line#ActiveState=} ;;
+            SubState=*) SUB=${line#SubState=} ;;
+            Result=*) UNIT_RESULT=${line#Result=} ;;
+            NRestarts=*) NRESTARTS=${line#NRestarts=} ;;
+        esac
+    done <<< "$1"
+}
+state=$(query) || { emit refused reason=state-unavailable; exit 0; }
+parse "$state"
+[ -n "$ACTIVE" ] || { emit refused reason=state-unavailable; exit 0; }
+if [ -n "$JOB" ]
+then
+    # An outstanding job (possibly submitted by a helper that timed out and
+    # exited) must finish before another mutation is submitted.
+    emit busy reason=job-in-progress "job=${JOB// //}" "active=$ACTIVE" "sub=$SUB"
+    exit 0
+fi
+# High-level transitions are ActiveState (activating/deactivating/reloading/
+# refreshing); the service sub-states below can appear under other active
+# states (e.g. auto-restart under "activating", stop-* under "deactivating")
+# and are checked separately so no combination is mistaken for a steady state.
+case "$ACTIVE" in
+    activating|deactivating|reloading|refreshing)
+        emit busy reason=transitional "active=$ACTIVE" "sub=$SUB"
+        exit 0
+        ;;
+esac
+case "$SUB" in
+    start-pre|start|start-post|condition|stop|stop-watchdog|stop-sigterm|stop-sigkill|stop-post|final-watchdog|final-sigterm|final-sigkill|auto-restart|auto-restart-queued|cleaning|reload|reload-signal|reload-notify|mounting|mounting-done|unmounting|remounting)
+        emit busy reason=transitional "active=$ACTIVE" "sub=$SUB"
+        exit 0
+        ;;
+esac
+if [ "$VERB" != "reset-failed" ] && [ "$ACTIVE" = "failed" ] && [ "$UNIT_RESULT" = "start-limit-hit" ] && [ "$VERB" != "stop" ]
+then
+    emit refused reason=start-limit-hit "active=$ACTIVE" "sub=$SUB" "unit_result=$UNIT_RESULT"
+    exit 0
+fi
+
+# --- the command, bounded; a timeout leaves the systemd job alone --------------
+timeout --foreground -k 5 "$COMMAND_TIMEOUT" "$SYSTEMCTL" "$VERB" -- "$UNIT" > /dev/null 2>&1 9>&-
+code=$?
+state=$(query) || state=""
+parse "$state"
+if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]
+then
+    emit timeout "job=${JOB// //}" "active=$ACTIVE" "sub=$SUB" "unit_result=$UNIT_RESULT" "nrestarts=$NRESTARTS"
+elif [ "$code" -eq 0 ]
+then
+    emit ok "active=$ACTIVE" "sub=$SUB" "unit_result=$UNIT_RESULT" "nrestarts=$NRESTARTS"
+elif [ "$VERB" != "stop" ] && [ "$VERB" != "reset-failed" ] && [ "$ACTIVE" = "failed" ] && [ "$UNIT_RESULT" = "start-limit-hit" ]
+then
+    # The submitted command itself tripped the limit: a refusal of the same
+    # kind as the pre-check, so callers see one classification either way.
+    emit refused reason=start-limit-hit "code=$code" "active=$ACTIVE" "sub=$SUB" "unit_result=$UNIT_RESULT" "nrestarts=$NRESTARTS"
+else
+    emit failed "code=$code" "active=$ACTIVE" "sub=$SUB" "unit_result=$UNIT_RESULT" "nrestarts=$NRESTARTS"
+fi
+: > "$HOLDER" 2>/dev/null || true
+exit 0

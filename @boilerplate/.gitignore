@@ -1,0 +1,46 @@
+# Dependencies — installed trees only. package.json / package-lock.json are
+# committed SOURCE (documentation/dependency-releases.md); ignoring them here
+# made every git_commit snapshot delete the tracked manifests and locks.
+node_modules/
+
+# Runtime data
+*.pid
+var/
+dump/
+
+# Logs and debugging
+# NOTE: this file is concatenated into git_commit's combined rsync filter for
+# EVERY application deploy (lib.sh), so unanchored directory patterns here
+# exclude same-named MODULE directories from app commits — an unanchored
+# `logs/` silently dropped @codepad-modules/logs from the codepad4 repo.
+# Anchor directory names that could collide with module names.
+# `*.log` must match log FILES only: Fox action directories are named after
+# their action (e.g. `asset-management.device.comment.log/`). rsync takes the
+# FIRST matching rule, so `+ *.log/` keeps such directories there; Git takes
+# the LAST, so `!*.log/` re-includes them there. Each tool ignores the other's
+# line as a pattern that matches nothing.
++ *.log/
+*.log
+!*.log/
+/logs/
+npm-debug.log
+userlog/
+
+# Environment and configuration
+.env
+/config/
+/cert/
+
+# Build outputs and indexes
+/index/
+lib-cov/
+
+# Data files
+*.csv
+*.dat
+*.gz
+*.seed
+*.out
+
+# Git and the push related
+combined.gitignore

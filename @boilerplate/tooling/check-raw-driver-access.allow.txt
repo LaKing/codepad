@@ -1,0 +1,88 @@
+# Known raw MongoDB access outside its owners, read by check-raw-driver-access.mjs.
+# One "<module> <scope> <kind>" per line: scope "test" (a file under selftest*/ or browser-scenarios/) or "code" (any other
+# file, standalone tooling and migrations included); kind "ß.db", "driver" (a mongodb / connect-mongo import) or "namespace"
+# (a restricted namespace named outside the module that defines it). An entry covers every site of its kind in that scope.
+# The list may only shrink: moving a module onto ß.database()/ß.basedata() or the owning module's API removes its line and its
+# CENSUS digest and lowers CEILING in check-raw-driver-access.mjs by one. Never add a line; a new storage caller is a change
+# to the check, reviewed as such.
+# Not listed because they own the access: db (ß.db and the driver), document-drafts and database-replica (their restricted
+# namespaces). document-drafts' production code must not reference ß.db at all; its selftests may (the line below).
+# Census frozen on 2026-11-12.
+admin-assistant test ß.db
+assistant test ß.db
+basedata code ß.db
+basedata test ß.db
+calculation code ß.db
+calculation-view test ß.db
+catalog code ß.db
+catalog-view test ß.db
+collections code driver
+collections code ß.db
+collections test ß.db
+conversations code ß.db
+conversations-view test ß.db
+currency-templates test ß.db
+database code driver
+database code ß.db
+database test driver
+database test ß.db
+database-backup code driver
+database-backup code ß.db
+database-backup test driver
+database-document-view test namespace
+database-document-view test ß.db
+database-replica code ß.db
+database-replica test ß.db
+database-share code ß.db
+database-view code ß.db
+databases code driver
+databases code ß.db
+databases test driver
+databases test ß.db
+datafield-templates code ß.db
+datafield-templates test ß.db
+datafields code ß.db
+datapoints code ß.db
+datapoints test ß.db
+document-drafts test ß.db
+document-id code ß.db
+document-seeder code ß.db
+document-seeder test ß.db
+fox code ß.db
+fox test ß.db
+fox-resources test ß.db
+foxaction code ß.db
+groups code ß.db
+groups test ß.db
+locallogin code ß.db
+login-continuity code ß.db
+loginpage test ß.db
+markers code ß.db
+markers test ß.db
+mcp-remote code ß.db
+mcp-remote test ß.db
+migration-runner code ß.db
+mongodb code driver
+mongodb test driver
+pages code ß.db
+preferences code ß.db
+session code driver
+socket-user-registry code ß.db
+socket-user-registry test ß.db
+tester@dev test driver
+tester@dev test ß.db
+timeline code ß.db
+timeseries code ß.db
+timeseries test ß.db
+user-activity-log code ß.db
+user-activity-log test ß.db
+vmfunctions test ß.db
+vuetiform code ß.db
+vuetiform test ß.db
+vuetiform-array-table test namespace
+vuetiform-array-table test ß.db
+vuetiform-codemirror test namespace
+vuetiform-codemirror test ß.db
+vuetiform-postal-address test ß.db
+zerotier code ß.db
+zerotier test ß.db

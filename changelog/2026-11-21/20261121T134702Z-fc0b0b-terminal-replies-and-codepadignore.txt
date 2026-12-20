@@ -1,0 +1,9 @@
+terminal: the first answer to a terminal query wins, from any attached viewer (was: only the oldest viewer).
+An oldest-viewer responder let one silent viewer (a throttled background tab, a forgotten window) leave every
+query unanswered while the focused viewer's answers were dropped; focus reports now pass from any viewer.
+Selftest: terminal/selftest@servers/session-replies.mjs (a silent oldest viewer).
+
+files: a project may name directories Codepad neither indexes nor watches in an optional `.codepadignore` at its
+root (paths relative to the root, `*` = one segment; include/projectExclusions.mjs), applied by the scan, the
+inotifywait exclude pattern and a manual rescan. devpanel's run state (`issues/*/*/runs`) overflowed the watch
+queue thousands of events a second. Selftest: files/selftest@servers/project-exclusions.mjs.

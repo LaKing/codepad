@@ -1,0 +1,42 @@
+# Root-anchored on purpose: checkpoint.sh also uses this file as an rsync filter, and an
+# unanchored `config/` or `var/` would drop module source directories of the same name.
+
+# Secrets and instance-local state
+/config/
+/secrets/
+/datastore/
+/runtime/
+/var/
+/cert/
+/userlog/
+/.env
+
+# Credentials: the users root (<project root>/users) — no trailing slash on purpose, so a
+# root-level symlink (migration option B) is ignored as well as a real directory
+/users
+
+# Local AI/editor state and agent instructions
+/.claude/
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+
+# Internal notes and histories (not part of the public release)
+/documentation/changelog.txt
+/documentation/closed-namespace-migration-*.md
+/@boilerplate/documentation/audits/
+/@boilerplate/documentation/plans/
+/@boilerplate/documentation/archive/
+/@boilerplate/documentation/changelog/
+/@boilerplate/documentation/fox-features.md
+/@boilerplate/documentation/publish-fox.md
+/@boilerplate/documentation/modularity-17-split-plan.md
+/@boilerplate/documentation/mcp-local-principal-migration.md
+/@boilerplate/documentation/deployment-environments.md
+/@boilerplate/documentation/stage-instances.md
+/@boilerplate/documentation/scoped-reload.md
+/@boilerplate/documentation/service-control.md
+
+# Dependencies and generated files
+node_modules/
+__pycache__/

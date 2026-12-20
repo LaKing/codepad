@@ -1,0 +1,4 @@
+.framework-disabled-button.v-btn--disabled.v-btn--variant-elevated .v-btn__overlay,
+.framework-disabled-button.v-btn--disabled.v-btn--variant-flat .v-btn__overlay {
+    opacity: 0;
+}

@@ -1,0 +1,7 @@
+# Known selftest files flagged by check-selftest-global-swap.mjs, one "<collection>/<module>/<path in the module>" per file.
+# The list may only shrink: fixing a file removes its line and its CENSUS digest and lowers CEILING in
+# check-selftest-global-swap.mjs by one. Never add a line. The reason goes on the comment line above each entry.
+#
+# A nested helper with no default export, so the gate takes its exports as run in-process; it runs only in the child process
+# screen-mcp-session-owner.mjs starts with `node -e` from the helper's URL, where replacing globalThis.ß touches no other test.
+@system-modules/mcp-server/selftest@worker/include/sessionOwnerHarness.mjs

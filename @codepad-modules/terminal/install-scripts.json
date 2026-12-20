@@ -1,0 +1,7 @@
+{
+    "node-pty@1.1.0": {
+        "run": true,
+        "reason": "install runs scripts/prebuild.js, which finds no linux prebuild (only darwin/win32 ship), so it falls back to `node-gyp rebuild` to compile build/Release/pty.node; postinstall only prunes build/Release and moves conpty on Windows. TerminalSessions needs the native pty.",
+        "use": "const p = m.spawn('/bin/true', [], {}); await new Promise((resolve) => p.onExit(resolve));"
+    }
+}

@@ -1,0 +1,29 @@
+# Reviewed module directories that no loader wires, read by check-module-dirs.mjs.
+# One "<entry> <reason>" per line. <entry> is <dir> (accepted in every module) or <module>/<dir> (that module only).
+# A reason is required. An entry that matches no directory, or that a loader now wires, fails the check: remove it.
+# Prefer wiring, renaming or removing a directory to adding a line here; a new line needs review, like code.
+# This list names framework modules only. An application accepts its own modules' directories in module-dirs.allow.txt at its root.
+
+# Conventions shared by many modules.
+include Module-private helpers imported by the module's own files with a relative import (CLAUDE.md §008); loaders never scan them.
+browser-scenarios Browser-check scenarios, discovered by @system-modules/playwright/tooling (SCENARIO_DIRECTORY) outside the boot.
+tooling Operator and offline scripts run by hand from the project root, never at boot.
+scripts Standalone operator scripts (server installation, live checks) run by hand, never at boot.
+harness Child-process harnesses that the same module's selftests spawn or import; they must not load as module code.
+
+# Single modules.
+khpos/github-khpos Unmodified upstream K&H Payment Gateway reference snapshots; not runtime code and never loaded at boot.
+nav-gov/github-online-invoice Unmodified NAV Online Számla XSD schemas and sample documents; the schemas are read by include/schema.mjs, the samples by the selftests.
+vmfunctions/isolation The vmFunction worker pool: worker_threads entry and its sources, loaded by path by the module itself.
+vite/frontend The framework's frontend package manifest, read by @boilerplate/tooling/dependencies.mjs (FRAMEWORK_FRONTEND).
+nodejs/vendor Vendored upstream nvm installer, run by nvm-install.sh.
+fox-app/build Flutter client sources and tests used by the Mac build scripts.
+fox-app/firebase Fallback Firebase config for the Fox app build scripts when the instance has none in secrets/firebase/.
+documentation/static Static documentation assets (logo, CSS), served by run@servers/assets.mjs from the module's own path.
+
+# Dead code awaiting an owner decision (audit issue-identification-2026-07-08/011: retire or repair detectors).
+# Follow-up: remove these lines together with the directories, or wire them, when that decision is made.
+detectors/action Eventhandler action of the retired eventhandlers pipeline; no loader or caller reads it.
+detectors/allocate Algorithm list of the retired eventhandlers pipeline; no loader or caller reads it.
+detectors/serverform Eventhandler editor server form of the retired eventhandlers pipeline; no loader or caller reads it.
+detectors/static Detector manual pages (en, hu) that no loader or route serves.

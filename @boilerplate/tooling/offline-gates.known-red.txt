@@ -1,0 +1,7 @@
+# Offline gates that are red on the framework today, read by the tester's boot selftest
+# @system-modules/tester@dev/selftest@worker/offline-gates.mjs. A listed gate that is red is reported (a SKIP
+# naming it), not failed; every other red or unvetted gate fails the test. One gate name (check-<name>.mjs
+# without prefix and suffix) per line, with its reason and follow-up on the comment line above it.
+# The list may only shrink: when a gate turns green, the test fails until its line is removed and
+# KNOWN_RED_CEILING in that test is lowered by one. Never add a line. A listed gate is labelled
+# "reported, not enforced" in @boilerplate/documentation.md (module rule table) until it is removed here.

@@ -1,0 +1,10 @@
+{
+  "name": "boilerplate--codepad-modules-logs",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {
+    "ansi_up": "6.0.2"
+  }
+}

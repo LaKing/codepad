@@ -1,0 +1,11 @@
+{
+    "esbuild@0.25.9": {
+        "run": true,
+        "reason": "postinstall install.js validates the lock-pinned @esbuild/linux-x64 binary and links it for direct use. Use check: esbuild transforms through its platform binary (loading esbuild alone does not touch it).",
+        "use": "m.transformSync('let a = 1');"
+    },
+    "fsevents@2.3.3": {
+        "run": false,
+        "reason": "macOS-only optional package; never installed on Linux."
+    }
+}

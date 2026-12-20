@@ -1,0 +1,24 @@
+# The framework's own collections, one name per line. It travels inside @boilerplate, so every copy of the
+# framework (symlinked, flattened, with or without deployment-scope.json) can tell them from an application's.
+# Read by module-dirs-allow.mjs (check-module-dirs.mjs): an application's module-dirs.allow.txt covers every
+# collection not named here. In the framework checkout the check fails when this list and the collections
+# Git tracks there differ, so a collection added, renamed or removed must be changed here in the same commit.
+@admin-modules
+@ai-modules
+@boilerplate-general
+@boilerplate-loaders
+@database-modules
+@fastify-modules
+@fox-modules
+@gui-modules
+@hello-modules
+@installation-modules
+@login-modules
+@migration-modules
+@network-modules
+@payment-modules
+@sensor-modules
+@system-modules
+@users-modules
+@vue-modules
+@vuetiform-modules

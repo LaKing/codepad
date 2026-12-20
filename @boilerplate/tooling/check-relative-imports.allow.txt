@@ -1,0 +1,4 @@
+# Known relative imports that leave their own module, read by check-relative-imports.mjs.
+# One "<file> <specifier>" per import. The list may only shrink: fixing an import (issue Modularity 15)
+# removes its line and lowers CEILING in check-relative-imports.mjs by one. Never add a line.
+# Empty since Modularity 15c: every import is fixed and CEILING is 0.

@@ -1,0 +1,4 @@
+# Known imports of another module's include/, read by check-include-imports.mjs.
+# One "<file> <target>" per import. The list may only shrink: fixing an import (a separate issue)
+# removes its line and lowers CEILING in check-include-imports.mjs by one. Never add a line.
+# Empty since CEILING and CENSUS reached zero: any entry here is outside the census and fails.

@@ -1,0 +1,31 @@
+# Known sites that branch on another module's or a ß factory's presence, read by check-optional-dependencies.mjs.
+# One "<module> <kind> <subject>" per entry, with its one-line reason on the comment line above it. A reason is
+# either "not a dependency: …" or "split pending: … (follow-up: …)". The list may only shrink: removing a site
+# removes its entry and its CENSUS digest and lowers CEILING in check-optional-dependencies.mjs. Never add a line.
+#
+# split pending: kernel substrate primitive ß.function has no module context to impose from (follow-up: vmfunctions registers its probe refusal into a guard slot eval-functions offers)
+eval-functions factory ß.getVmFunction
+# split pending: kernel substrate primitive ß.clone (loaded before every module) reads @installation-modules' ß.mongodb (follow-up: mongodb registers its BSON cloner into helper-functions)
+helper-functions factory ß.mongodb
+# split pending: an application without @users-modules has no principal provider (follow-up: permissions registers refreshAmbientActor into an mcp-server holder the validator and route read)
+mcp-server module-listing permissions
+# split pending: the same principal-provider split as the line above (follow-up: mcp-server principal-provider holder)
+mcp-server conditional-impose permissions
+# split pending: an application without @ai-modules has no instruction or supervision policy (follow-up: assistant registers its policy into an mcp-server holder)
+mcp-server module-listing assistant
+# split pending: this selftest leg mirrors mcp-server's optional assistant policy (follow-up: the mcp-server assistant-policy holder)
+mcp-principal module-listing assistant
+# not a dependency: kernel-contract selftest that getModuleContext answers undefined for a module that does not exist
+tester@dev kernel-read nonexistent-xyz-123
+# not a dependency: kernel-contract selftest of the lenient property form of ingress, with a name no module has
+tester@dev lenient-ingress __no_such_module_xyz__
+# not a dependency: a typeof probe of the ingress accessor's own shape (selftest@worker/ingress.mjs)
+tester@dev lenient-ingress database
+# not a dependency: kernel-contract selftest of impose's return value; the throws before it are its assertions
+tester@dev conditional-impose -
+# not a dependency: asserts that the loader's gated and loaded module registries are disjoint
+selftest-cli module-listing -
+# not a dependency: the mode gating of the tester@dev fixture module is the thing under test
+selftest-cli module-listing tester@dev
+# not a dependency: checks that the module names a frontend file imposes or imports exist in the loaded list
+vite module-listing -

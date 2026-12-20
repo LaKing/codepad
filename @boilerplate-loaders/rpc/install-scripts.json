@@ -1,0 +1,7 @@
+{
+    "zeromq@6.5.0": {
+        "run": true,
+        "reason": "script/install.js keeps the shipped prebuilt addon (build/linux) and compiles with cmake-ts only when it does not load. Use check: zeromq opens a socket through its native addon.",
+        "use": "new m.Push().close();"
+    }
+}

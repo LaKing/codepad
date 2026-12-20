@@ -1,0 +1,4 @@
+basicauth declares its dependency on fastify during boot
+
+- `@codepad-modules/basicauth/module@servers.mjs`: `this.impose(this.ingress(ß.module.fastify))`. The `usersdir-ipauth` hook was the only place that named the module before.
+- The `filetree` selftest `upload-multipart` names its module dependencies with `this.ingress.ontest.extra`.

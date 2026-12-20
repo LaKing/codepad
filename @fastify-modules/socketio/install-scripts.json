@@ -1,0 +1,6 @@
+{
+    "fastify-socket.io@5.1.0": {
+        "run": false,
+        "reason": "preinstall `npx only-allow pnpm` is a package-manager guard that produces nothing and may fetch only-allow from the registry."
+    }
+}

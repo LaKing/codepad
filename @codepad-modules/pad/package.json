@@ -1,0 +1,14 @@
+{
+  "name": "boilerplate--codepad-modules-pad",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {
+    "@codemirror/state": "6.4.1",
+    "@codemirror/collab": "6.1.1",
+    "eslint-linter-browserify": "9.11.1",
+    "diff-match-patch": "1.0.5",
+    "ansi_up": "6.0.6"
+  }
+}

@@ -1,0 +1,6 @@
+# Known modules that call a service factory ß.<name>( without this.impose(ß.<name>), read by check-service-factory-imposes.mjs.
+# One "<module> ß.<factory>" per pair. The list may only shrink: adding the impose removes its line and its CENSUS digest
+# and lowers CEILING in check-service-factory-imposes.mjs by one. Never add a line.
+# browser-scenarios/ files are not scanned: they are browser-check tooling whose ß.<factory>( calls are sources the operator
+# CLI evaluates on an instance thread, where no module context exists to declare an edge in.
+# The list is empty: every framework module that calls a service factory imposes it.

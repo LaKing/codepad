@@ -1,0 +1,3 @@
+2026-12-11 02:53 UTC
+
+Support clickable OSC-8 file:// links for /srv/*-project paths in the Codepad terminal, with confirmation for foreign http(s) hosts.

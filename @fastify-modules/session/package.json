@@ -1,0 +1,14 @@
+{
+  "name": "boilerplate--fastify-modules-session",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {
+    "tr46": "5.1.1",
+    "@fastify/cookie": "11.0.2",
+    "@fastify/session": "11.1.1",
+    "connect-mongo": "5.1.0",
+    "@mgcrea/fastify-session-sodium-crypto": "1.2.0"
+  }
+}

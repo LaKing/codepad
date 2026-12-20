@@ -1,0 +1,10 @@
+{
+  "name": "boilerplate--codepad-modules-basicauth",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {
+    "@fastify/basic-auth": "6.0.0"
+  }
+}
