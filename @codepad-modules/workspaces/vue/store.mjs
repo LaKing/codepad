@@ -18,7 +18,7 @@ export const useWorkspaceStore = defineStore("workspace-store", () => {
         // still activating), and whether auto-discovery is on at all (off when ß.PROJECTS is set).
         problems: [],
         autoDiscovery: true,
-        defaultLayout: { main: 0, side: 20 },
+        defaultLayout: { main: 80, side: 20 },
         loading: true,
     });
 

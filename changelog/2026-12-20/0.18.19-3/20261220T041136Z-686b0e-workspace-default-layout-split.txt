@@ -1,0 +1,5 @@
+workspaces: change default tile layout back to classic split (`{ main: 80, side: 20 }`); keep full-screen terminal panel (`{ main: 0, side: 20 }`) as an instance-local `config/workspace-layout.json` override.
+
+- `@codepad-modules/workspaces/config/layout.mjs`, `store@servers/Workspaces.mjs`, `vue/store.mjs`: default layout is now `{ main: 80, side: 20 }` so a fresh Codepad 4 startup shows the filetree, editor, and bottom panel together.
+- `@codepad-modules/workspaces/selftest@servers/default-layout.mjs`: updated assertions for the `{ main: 80, side: 20 }` default while keeping coverage for `{ main: 0, side: 25 }` config and `open()` auto-reveal.
+- `@codepad-modules/workspaces/module.md`, `@codepad-modules/documentation.md`: updated layout default documentation.

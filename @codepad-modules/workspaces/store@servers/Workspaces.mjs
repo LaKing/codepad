@@ -42,7 +42,7 @@ export function normalizeRelative(value) {
 // panel (0 = full-screen bottom/terminal panel), `side` the width of the filetree beside the pad.
 // Shared like activeTab, so collaborators on one workspace see the same view — and it survives a
 // page reload. Overridable via config/workspace-layout.json (see config/layout.mjs).
-const DEFAULT_LAYOUT = { main: 0, side: 20 };
+const DEFAULT_LAYOUT = { main: 80, side: 20 };
 // Height (%) restored when opening a file while the editor pane is collapsed (`main === 0`),
 // so SearchReplace / MCP / collaborator file opens never leave the editor invisible.
 const REVEALED_MAIN = 80;

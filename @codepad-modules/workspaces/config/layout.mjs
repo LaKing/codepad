@@ -16,7 +16,7 @@ export function validate(value) {
 export default function () {
     return {
         file: "workspace-layout.json",
-        defaults: { main: 0, side: 20 },
+        defaults: { main: 80, side: 20 },
         validate,
     };
 }

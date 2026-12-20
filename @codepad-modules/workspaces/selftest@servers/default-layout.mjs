@@ -20,7 +20,7 @@ export default async function () {
     // --- config definition and validator ---------------------------------------------------------
     const def = layoutDefinition();
     assert(def.file === "workspace-layout.json", "configFile");
-    assert(def.defaults.main === 0 && def.defaults.side === 20, "configDefaults " + JSON.stringify(def.defaults));
+    assert(def.defaults.main === 80 && def.defaults.side === 20, "configDefaults " + JSON.stringify(def.defaults));
     assert(def.validate === validate, "configExportsValidator");
 
     assert(validate({ main: 0, side: 20 }) === true, "validatesTerminalFullscreen");
@@ -50,16 +50,17 @@ export default async function () {
     // --- normalizeLayout & defaultLayout ---------------------------------------------------------
     assert(normalizeLayout([]) === null, "normalizeRejectsArray");
     const fallback = defaultLayout.call(makeContext(undefined));
-    assert(fallback.main === 0 && fallback.side === 20, "fallbackIsTerminalFullscreen");
+    assert(fallback.main === 80 && fallback.side === 20, "fallbackIsClassicSplit");
 
     const invalidFallback = defaultLayout.call(makeContext({ main: -5, side: 20 }));
-    assert(invalidFallback.main === 0 && invalidFallback.side === 20, "invalidConfigFallsBack");
+    assert(invalidFallback.main === 80 && invalidFallback.side === 20, "invalidConfigFallsBack");
 
-    const configured = defaultLayout.call(makeContext({ main: 80, side: 25 }));
-    assert(configured.main === 80 && configured.side === 25, "readsConfiguredLayout");
+    const configured = defaultLayout.call(makeContext({ main: 0, side: 25 }));
+    assert(configured.main === 0 && configured.side === 25, "readsConfiguredLayout");
 
     // --- store add() & open() reveal behavior ----------------------------------------------------
     const wsDefault = "selftest-layout-default-" + randomUUID().slice(0, 8);
+    const wsCollapsed = "selftest-layout-collapsed-" + randomUUID().slice(0, 8);
     const wsConfigured = "selftest-layout-config-" + randomUUID().slice(0, 8);
     const created = [];
     try {
@@ -69,12 +70,20 @@ export default async function () {
         created.push(wsDefault);
         const accessorDefault = at.call(ctxDefault, wsDefault);
         const recDefault = accessorDefault.read();
-        assert(recDefault.layout.main === 0 && recDefault.layout.side === 20, "newWorkspaceUsesFallbackLayout");
+        assert(recDefault.layout.main === 80 && recDefault.layout.side === 20, "newWorkspaceUsesFallbackLayout");
+
+        const ctxCollapsed = makeContext({ main: 0, side: 25 });
+        const addedCollapsed = add.call(ctxCollapsed, wsCollapsed, { project: "selftest-project", overwrite: false });
+        assert(addedCollapsed === true, "addsCollapsedWorkspace");
+        created.push(wsCollapsed);
+        const accessorCollapsed = at.call(ctxCollapsed, wsCollapsed);
+        const recCollapsed = accessorCollapsed.read();
+        assert(recCollapsed.layout.main === 0 && recCollapsed.layout.side === 25, "newWorkspaceUsesCollapsedConfig");
 
         // Opening a file while the editor pane is collapsed (main === 0) reveals it and preserves side.
-        assert(accessorDefault.open("README.md", 1) === true, "opensFileInCollapsedWorkspace");
-        const recRevealed = accessorDefault.read();
-        assert(recRevealed.layout.main === 80 && recRevealed.layout.side === 20, "openRevealsCollapsedEditor");
+        assert(accessorCollapsed.open("README.md", 1) === true, "opensFileInCollapsedWorkspace");
+        const recRevealed = accessorCollapsed.read();
+        assert(recRevealed.layout.main === 80 && recRevealed.layout.side === 25, "openRevealsCollapsedEditor");
 
         const ctxConfigured = makeContext({ main: 65, side: 30 });
         const addedConfigured = add.call(ctxConfigured, wsConfigured, { project: "selftest-project", overwrite: false });
