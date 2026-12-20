@@ -10,7 +10,7 @@
             @resize="splitterHeight = $event?.panes?.[0]?.size ?? splitterHeight"
             @resized="saveLayout('main', $event)"
         >
-            <pane :size="layout.main">
+            <pane :size="layout.main" :inert="layout.main <= 0">
                 <splitpanes @resized="saveLayout('side', $event)">
                     <pane :size="layout.side" :push-other-panes="false">
                         <Filetree :workspace :subtree="tree" :splitheight="splitterHeight" />

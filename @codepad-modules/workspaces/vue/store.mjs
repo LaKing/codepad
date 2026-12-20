@@ -18,6 +18,7 @@ export const useWorkspaceStore = defineStore("workspace-store", () => {
         // still activating), and whether auto-discovery is on at all (off when ß.PROJECTS is set).
         problems: [],
         autoDiscovery: true,
+        defaultLayout: { main: 0, side: 20 },
         loading: true,
     });
 
@@ -47,6 +48,7 @@ export const useWorkspaceStore = defineStore("workspace-store", () => {
     async function initWorkspace() {
         $socket.emit("init",  (o) => {
             data.workspace = o.workspace;
+            if (o.defaultLayout) data.defaultLayout = o.defaultLayout;
             applyProjects(o);
             apply(o);
             data.loading = false;
@@ -164,11 +166,10 @@ export const useWorkspaceStore = defineStore("workspace-store", () => {
             if (!check(workspace)) return;
             $socket.emit("setActiveTab", { workspace, tab });
         }
-        // Shared tile sizes in percent — { main, side }, see the server store's DEFAULT_LAYOUT.
+        // Shared tile sizes in percent — { main, side }, from config/workspace-layout.json.
         function layout() {
-            const fallback = { main: 80, side: 20 };
-            if (!check(workspace)) return fallback;
-            return WorkspacesMap.get(workspace).layout || fallback;
+            if (!check(workspace)) return data.defaultLayout;
+            return WorkspacesMap.get(workspace).layout || data.defaultLayout;
         }
         function setLayout(layout) {
             if (!check(workspace)) return;

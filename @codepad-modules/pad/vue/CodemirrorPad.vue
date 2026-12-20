@@ -77,7 +77,7 @@ function onContextMenu(e) {
             label: `Copy: "${label}"`,
             onClick: async () => {
                 await copyToClipboard(selectedText);
-                view.focus();
+                if (thatElement.value?.getBoundingClientRect().height > 0) view.focus();
             },
         });
         items.push({
@@ -87,7 +87,7 @@ function onContextMenu(e) {
                 await copyToClipboard(selectedText);
                 const { from, to } = view.state.selection.main;
                 view.dispatch({ changes: { from, to, insert: "" } });
-                view.focus();
+                if (thatElement.value?.getBoundingClientRect().height > 0) view.focus();
             },
         });
     }
@@ -105,7 +105,7 @@ function onContextMenu(e) {
             } catch (err) {
                 console.error("Failed to paste:", err);
             }
-            view.focus();
+            if (thatElement.value?.getBoundingClientRect().height > 0) view.focus();
         },
     });
 
@@ -185,7 +185,7 @@ const initPad = async (padName) => {
             selection: { anchor: pos },
             effects: EditorView.scrollIntoView(pos),
         });
-        view.focus();
+        if (thatElement.value?.getBoundingClientRect().height > 0) view.focus();
 
         // Emit initial cursor position
         $presenceSocket.emit("cursor", { pad: padName, cursor: { head: pos, anchor: pos } });

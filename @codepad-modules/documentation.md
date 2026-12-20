@@ -503,6 +503,7 @@ Workspace state management for the UI, shared across all clients viewing a works
 | File | Description |
 |------|-------------|
 | `module@servers.mjs` | Exposes Projects, Files, and Logs stores |
+| `config/layout.mjs` | Declares `config/workspace-layout.json` (default `{ main: 0, side: 20 }`: full-screen bottom/terminal panel) |
 | `hooks@servers/files.event.mjs` | Broadcast workspace updates on file events (debounced) |
 | `hooks@servers/socket.ephemeral.mjs` | Cleanup ephemeral workspaces ~6min after disconnect |
 | `hooks@servers/projectLoaded.workspaces.mjs` | Subscribes to `projectLoaded` to register a project's default workspace |

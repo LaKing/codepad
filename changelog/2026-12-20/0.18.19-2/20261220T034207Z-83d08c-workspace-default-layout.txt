@@ -1,0 +1,7 @@
+workspaces: default new workspaces to a full-screen bottom/terminal panel (`{ main: 0, side: 20 }`) and make the default tile layout configurable via `config/workspace-layout.json`.
+
+- `@codepad-modules/workspaces/config/layout.mjs`: declares `config/workspace-layout.json` with default `{ main: 0, side: 20 }` and finite 0-100 percentage validation. Set `{ "main": 80, "side": 20 }` to restore the classic split screen.
+- `@codepad-modules/workspaces/store@servers/Workspaces.mjs`: reads `this.config.layout` via `defaultLayout()` on workspace creation, falling back to `{ main: 0, side: 20 }`. `open()` automatically reveals the editor area (`main: 80`) when a file is opened while `main <= 0`.
+- `@codepad-modules/workspaces/socket/store.mjs`, `@codepad-modules/workspaces/vue/store.mjs`: include `defaultLayout` in `init` so the client fallback matches the configured layout.
+- `@codepad-modules/codepad/vue/Workspace.vue`, `@codepad-modules/pad/vue/CodemirrorPad.vue`: mark the collapsed editor pane `inert` and guard `view.focus()` on visible height so a hidden editor cannot steal keyboard focus.
+- Selftest: `@codepad-modules/workspaces/selftest@servers/default-layout.mjs`.

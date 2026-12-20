@@ -39,14 +39,18 @@ export function normalizeRelative(value) {
 }
 
 // The shared tile layout, in percent: `main` is the height of the editor area above the bottom
-// panel, `side` the width of the filetree beside the pad. Shared like activeTab, so collaborators
-// on one workspace see the same view — and it survives a page reload.
-const DEFAULT_LAYOUT = { main: 80, side: 20 };
+// panel (0 = full-screen bottom/terminal panel), `side` the width of the filetree beside the pad.
+// Shared like activeTab, so collaborators on one workspace see the same view — and it survives a
+// page reload. Overridable via config/workspace-layout.json (see config/layout.mjs).
+const DEFAULT_LAYOUT = { main: 0, side: 20 };
+// Height (%) restored when opening a file while the editor pane is collapsed (`main === 0`),
+// so SearchReplace / MCP / collaborator file opens never leave the editor invisible.
+const REVEALED_MAIN = 80;
 
 // Accepts only { main, side } as finite percentages. Returns a fresh, rounded object, or null.
 // This lands in the record broadcast to every collaborator, so nothing else is carried through.
 export function normalizeLayout(value) {
-    if (!value || typeof value !== "object") return null;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const out = {};
     for (const key of Object.keys(DEFAULT_LAYOUT)) {
         const n = value[key];
@@ -54,6 +58,10 @@ export function normalizeLayout(value) {
         out[key] = Math.round(n * 100) / 100;
     }
     return out;
+}
+
+export function defaultLayout() {
+    return normalizeLayout(this?.config?.layout) || { ...DEFAULT_LAYOUT };
 }
 
 export function add(name, { project, overwrite = true }) {
@@ -68,8 +76,8 @@ export function add(name, { project, overwrite = true }) {
     if (!workspaceMap.has(name) && workspaceMap.size >= MAX_WORKSPACES) return false;
     // pad is a relative path to the workspace's root,
     // activeTab is the shared bottom-panel selection ("logs" or a "<workspace>:term:N" id),
-    // layout the shared tile sizes (see DEFAULT_LAYOUT).
-    workspaceMap.set(name, { name, project, root, pad: null, line: null, subdirs: new Set(), activeTab: "logs", layout: { ...DEFAULT_LAYOUT } });
+    // layout the shared tile sizes (from config/workspace-layout.json, fallback DEFAULT_LAYOUT).
+    workspaceMap.set(name, { name, project, root, pad: null, line: null, subdirs: new Set(), activeTab: "logs", layout: defaultLayout.call(this) });
     return true;
 }
 
@@ -254,6 +262,9 @@ export function at(workspace) {
             current.pad = relative;
             current.line = Number.isInteger(line) && line >= 0 ? line : null;
             current.selection = { file: relative };
+            if (current.layout && current.layout.main <= 0) {
+                current.layout = { ...current.layout, main: REVEALED_MAIN };
+            }
             let folder = path.dirname(relative);
             if (folder === ".") return true;
             getSubPaths(folder).forEach((dir) => {

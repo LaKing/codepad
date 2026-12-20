@@ -35,7 +35,7 @@ export default async function ({ _id, sid, lang }) {
     return {
         on: () => ({
             init: async () => {
-                return { username, workspaces: Workspaces.read(), ...projectsView() };
+                return { username, workspaces: Workspaces.read(), defaultLayout: Workspaces.defaultLayout(), ...projectsView() };
             },
             // Returns an explicit {ok, err}: the dialog used to close on every call because the
             // client assumed success, so a refusal (capacity, unknown project, name collision)
