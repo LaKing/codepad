@@ -35,7 +35,7 @@
     "socket.io-client": "4.8.3",
     "pinia": "3.0.4",
     "splitpanes": "4.1.2",
-    "vue": "3.5.39",
+    "vue": "3.5.48",
     "@vue/devtools-api": "8.1.5",
     "@mdi/font": "7.4.47",
     "vue-router": "5.1.0",
