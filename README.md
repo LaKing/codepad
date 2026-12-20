@@ -52,10 +52,9 @@ flowchart LR
 
 ### Prerequisites
 
-- **Fedora** host, VM, or container with `systemd`
-- **Root access** for installation
-- Internet access for `dnf`, Node.js, and npm packages
-- `git` and system `nodejs` (`/usr/bin/node`, used by the installer alongside the NVM runtime)
+- **Runtime:** Any **Linux** host, VM, or container with Node.js, `git`, `inotify-tools`, `flock`, and `jq`.
+- **Automated installer (`install.sh`):** A **`dnf`-based Linux** distribution (Fedora / RHEL family) with `systemd`, root access, `git`, and system `nodejs` (`/usr/bin/node`, used by the installer alongside the NVM runtime). On Debian/Ubuntu or other distributions, install the system packages and run the module `npm` installs manually.
+- Internet access for system packages, Node.js, and npm dependencies.
 
 ### Install
 
