@@ -5,7 +5,7 @@
     "node": ">=22 <23"
   },
   "dependencies": {
-    "vite": "6.3.5",
+    "vite": "6.4.6",
     "@vitejs/plugin-basic-ssl": "2.1.0",
     "@vitejs/plugin-vue": "5.2.4",
     "vite-plugin-vuetify": "2.1.2"
