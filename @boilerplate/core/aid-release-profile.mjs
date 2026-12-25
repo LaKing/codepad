@@ -108,8 +108,8 @@ const SHIPPING_AIDS = Object.freeze([
     // An autonomous personality creates, updates and duplicates unasked; delete is barred.
     // That review is the one this list's "adding a line is the review event" rule asks
     // for; an update on an unversioned target is DESTRUCTIVE for the same reason.
-    // `attachChatFile` (a chat upload into a files field) joined it under the same review:
-    // structural, always confirmed under supervision, barred for an autonomous personality.
+    // `attachChatFile` (chat uploads into a files field) joined it under the same review: structural,
+    // confirmed under supervision, and run unconfirmed (audited) for an autonomous personality by owner decision.
     "database.database-write",
     // data-write — collection-definition authoring (assistant-format-authoring).
     // THIS LINE IS THE REVIEW EVENT the rule above asks for, and it admits ONE
@@ -156,6 +156,9 @@ const SHIPPING_AIDS = Object.freeze([
     "coordination.mission-staffing",
     // The HQ pages. Data-read: one asset with a signed address of a photo, valid for 5 minutes; the admin's vCard export.
     "assets.asset-page",
+    // Bulk asset registration (devices, containers, cables) in one call: plan (safe) and register (structural, reuses
+    // unassigned markers.barcodes rows, refuses conflicts before writing, never deletes).
+    "assets.asset-registration",
     "company.contacts-export",
     // Own ledgers and the Technikusok invoice upload; own iCal link and bug reports to devpanel. Writes barred for autonomy.
     "company.hq-finance",
@@ -200,6 +203,7 @@ const SHIPPING_AIDS = Object.freeze([
     "pad.toggleFolder", //                  system
     "tester@dev.actor-probe", //            selftest — fixture aid of a @dev module (absent from production by construction); no personality scope names `selftest`
     "tester@dev.risk-probe", //             selftest — same, for the operating-mode risk gate: one operation per risk class plus an unclassified one
+    "tester@dev.command-probe", //          selftest — same, for the command adapter (ß.commandAid) and the commandPlan gate state
 ]);
 
 // The identities deliberately WITHHELD, with the denied-capability row each

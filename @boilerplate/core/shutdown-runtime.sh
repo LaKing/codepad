@@ -12,7 +12,7 @@
 #      <registry>/<pid>.json with the kernel start time, so an entry whose pid
 #      now belongs to another process (PID reuse) is recognised and ignored.
 # Every pid is remembered together with its start time and only ever signalled
-# while /proc still reports that start time.
+# while the host still reports that start time.
 #
 # Every wait is bounded: TERM once (the master's "signal during shutdown forces
 # the exit" rule must not be tripped by us), BP_LAUNCHER_WAIT_S for the masters
@@ -43,40 +43,30 @@ bp_seconds_ms()
     printf -v "$2" '%d' $(( 10#$int * 1000 + 10#${frac:0:3} ))
 }
 
-bp_starttime()
-{
-    local stat
-    stat=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
-    echo "${stat##*) }" | awk '{print $20}'
-}
+source "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../platform/host.sh" || return 1
+bp_starttime() { bp_host_starttime "$1"; }
 
 # bp_alive <pid> [<starttime>] — running (not a zombie) and, when a start time
 # is known, still the same process.
-bp_alive()
-{
-    kill -0 "$1" 2>/dev/null || return 1
-    local state
-    state=$(ps -o stat= -p "$1" 2>/dev/null | tr -d ' ')
-    [[ ${state:0:1} == "Z" ]] && return 1
-    if [[ -n "${2:-}" ]]
-    then
-        [[ "$(bp_starttime "$1")" == "$2" ]] || return 1
-    fi
-    return 0
-}
+bp_alive() { bp_host_alive "$@"; }
 
 # Entries are "pid:starttime". bp_owned_now <masters> <registry> prints the
 # current owned set: every live member of each master's process group, plus
 # every registry entry whose recorded start time still matches.
 bp_owned_now()
 {
-    local masters="$1" registry="$2" m p st file
+    local masters="$1" registry="$2" m p st file members token record
+    local pid_field='"pid":([1-9][0-9]*)' time_field='"starttime":([0-9]+)'
     for m in $masters
     do
-        for p in $(pgrep -g "$m" 2>/dev/null)
+        members=$(bp_host_group "$m") || { echo "# cannot confirm process group $m" >&2; return 2; }
+        for p in $members
         do
             [[ "$p" == "$m" ]] && continue
-            st=$(bp_starttime "$p") || continue
+            st=$(bp_starttime "$p") || {
+                if [[ $? == 2 ]]; then echo "# cannot confirm group member $p of $m" >&2; return 2; fi
+                continue
+            }
             echo "$p:$st"
         done
     done
@@ -85,15 +75,38 @@ bp_owned_now()
         for file in "$registry"/*.json
         do
             [[ -f "$file" ]] || continue
-            p=$(grep -o '"pid":[0-9]*' "$file" | head -1 | cut -d: -f2)
-            st=$(grep -o '"starttime":[0-9]*' "$file" | head -1 | cut -d: -f2)
-            [[ -n "$p" ]] || continue
-            if [[ -n "$st" ]] && [[ "$(bp_starttime "$p" 2>/dev/null)" != "$st" ]]
+            # The master unlinks these files while children exit. Read both fields from one published record.
+            if ! { record=$(<"$file"); } 2>/dev/null
+            then
+                [[ ! -e "$file" ]] && continue
+                echo "# cannot read ownership record $file" >&2
+                return 2
+            fi
+            if [[ ! $record =~ $pid_field ]]
+            then
+                bp_host_unstamped && continue
+                echo "# invalid ownership record $file" >&2
+                return 2
+            fi
+            p=${BASH_REMATCH[1]}
+            st=""
+            if [[ $record =~ $time_field ]]; then st=${BASH_REMATCH[1]}; fi
+            token=$(bp_starttime "$p" 2>/dev/null) || {
+                if [[ $? == 2 ]]; then echo "# cannot confirm registered process $p" >&2; return 2; fi
+                token=""
+            }
+            if [[ -z "$st" ]] && ! bp_host_unstamped
+            then
+                [[ -z "$token" ]] || { echo "# missing start time for live process $p" >&2; return 2; }
+                rm -f "$file"
+                continue
+            fi
+            if [[ -n "$st" && "$token" != "$st" ]]
             then
                 rm -f "$file"   # stale: the pid is gone or reused
                 continue
             fi
-            echo "$p:${st:-$(bp_starttime "$p")}"
+            echo "$p:${st:-$token}"
         done
     fi
 }
@@ -109,6 +122,7 @@ bp_any_entry_alive()
     for e in $1
     do
         bp_entry_alive "$e" && return 0
+        [[ $? == 2 ]] && return 0
     done
     return 1
 }
@@ -121,7 +135,7 @@ bp_merge()
 
 bp_shutdown_processes()
 {
-    local masters="$1" registry="${2:-}"
+    local masters="$1" registry="${2:-}" token snapshot
     local wait_s=${BP_LAUNCHER_WAIT_S:-8} grace_s=${BP_LAUNCHER_CHILD_GRACE_S:-3} confirm_s=${BP_LAUNCHER_CONFIRM_S:-2}
     local wait_ms grace_ms confirm_ms master_entries="" owned="" m e deadline
     # An unparsable override must not turn a bound into "no wait at all".
@@ -130,9 +144,11 @@ bp_shutdown_processes()
     bp_seconds_ms "$confirm_s" confirm_ms || { echo "# BP_LAUNCHER_CONFIRM_S='$confirm_s' is not a number of seconds — using 2" >&2; confirm_s=2 confirm_ms=2000; }
     for m in $masters
     do
-        master_entries+="$m:$(bp_starttime "$m" 2>/dev/null) "
+        token=$(bp_host_master_token "$m" 2>/dev/null) || { [[ $? != 2 ]] || return 1; token=""; }
+        if [[ -n "$token" ]] || bp_host_unstamped; then master_entries+="$m:$token "; fi
     done
-    owned=$(bp_merge "$owned" "$(bp_owned_now "$masters" "$registry")")
+    snapshot=$(bp_owned_now "$masters" "$registry") || return 1
+    owned=$(bp_merge "$owned" "$snapshot")
 
     for e in $master_entries
     do
@@ -142,7 +158,8 @@ bp_shutdown_processes()
     deadline=$(( BP_NOW_MS + wait_ms ))
     while bp_now_ms && (( BP_NOW_MS < deadline )) && bp_any_entry_alive "$master_entries"
     do
-        owned=$(bp_merge "$owned" "$(bp_owned_now "$masters" "$registry")")
+        snapshot=$(bp_owned_now "$masters" "$registry") || return 1
+        owned=$(bp_merge "$owned" "$snapshot")
         sleep 0.2
     done
     for e in $master_entries
@@ -163,15 +180,19 @@ bp_shutdown_processes()
     # uninterruptible I/O) is never waited on.
     for e in $master_entries
     do
-        bp_entry_alive "$e" || wait "${e%%:*}" 2>/dev/null || true
+        bp_entry_alive "$e" && continue
+        [[ $? != 2 ]] || { echo "# cannot confirm exit of master ${e%%:*}" >&2; return 1; }
+        wait "${e%%:*}" 2>/dev/null || true
     done
-    owned=$(bp_merge "$owned" "$(bp_owned_now "$masters" "$registry")")
+    snapshot=$(bp_owned_now "$masters" "$registry") || return 1
+    owned=$(bp_merge "$owned" "$snapshot")
 
     bp_now_ms
     deadline=$(( BP_NOW_MS + grace_ms ))
     while bp_now_ms && (( BP_NOW_MS < deadline )) && bp_any_entry_alive "$owned"
     do
-        owned=$(bp_merge "$owned" "$(bp_owned_now "$masters" "$registry")")
+        snapshot=$(bp_owned_now "$masters" "$registry") || return 1
+        owned=$(bp_merge "$owned" "$snapshot")
         sleep 0.2
     done
     for e in $owned

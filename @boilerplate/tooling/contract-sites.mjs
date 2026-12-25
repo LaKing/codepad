@@ -12,7 +12,7 @@ import { scanFormatEdges } from "./format-sites.mjs";
 const RPC_DIR = /^rpc(@.+)?$/;
 const SERVER_DIR = /^(channel(@.+)?|.+\.channel|socket|.+\.socket)$/;
 const CLIENT_DIR = /^(vue(@.+)?|.+\.vue)$/;
-const WIRED = new Set(["fun", "run", "store"]);
+const WIRED = new Set(["fun", "run", "store", "commands"]);
 const TAG = /\/\/\s*@contract(-compat|-external)?\s+((?:rpc|ipc|channel):\S+)\s+(\S+)(.*)$/;
 const NONE = /\/\/\s*@contract-none\s+\S/;
 const VUE_IMPORT = /\bimport\s+(?:[^"';]*?\bfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
@@ -48,8 +48,10 @@ function receiverModule(node, own, aliases) {
     const arg = node.arguments[0];
     if (method === "impose") return receiverModule(arg, own, aliases);
     const ingress = method === "ingress" || ((method === "declared" || method === "extra") && node.callee.object.type === "MemberExpression" && propName(node.callee.object) === "ontest");
-    if (ingress && arg?.type === "MemberExpression" && arg.object.type === "MemberExpression" && isIdent(arg.object.object, "ß") && propName(arg.object) === "module")
-        return propName(arg);
+    if (ingress && arg?.type === "MemberExpression" && arg.object.type === "MemberExpression" && isIdent(arg.object.object, "ß") && propName(arg.object) === "module") {
+        const name = propName(arg);
+        return name === null ? null : moduleName(name);
+    }
     if (method === "getModuleContext" && literal(arg) !== null) return moduleName(literal(arg));
     return undefined;
 }

@@ -53,10 +53,14 @@ then
 fi
 
 STAGING=$(mktemp -d "$CERT_DIRECTORY/.generate-XXXXXXXX")
+san="DNS:localhost,IP:127.0.0.1,IP:::1"
+if [[ $(uname -s) == Darwin ]]; then
+    san+=",DNS:bp.localhost,DNS:*.bp.localhost"
+fi
 if ! openssl req -x509 -nodes -newkey rsa:2048 \
     -keyout "$STAGING/localhost.key" -out "$STAGING/localhost.crt" \
     -days 3650 -subj "/C=HU/ST=Local/L=Local/O=Boilerplate/OU=Dev/CN=localhost" \
-    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" 2> "$STAGING/openssl.log"
+    -addext "subjectAltName=$san" 2> "$STAGING/openssl.log"
 then
     cat "$STAGING/openssl.log" >&2
     echo "Certificates: self-signed generation failed; no existing identity changed" >&2

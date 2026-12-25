@@ -9,7 +9,7 @@ import { loadParser } from "./import-specifiers.mjs";
 import { buildInventory } from "./contract-inventory.mjs";
 import { changeSet, gate } from "./contract-plan.mjs";
 import { contractOf, parseFormats } from "./format-evidence.mjs";
-import { definitionSources } from "./format-sources.mjs";
+import { definitionSources, reaches } from "./format-sources.mjs";
 import { planFormats, missingText } from "./format-plan.mjs";
 
 if (loadParser() === null && !process.execArgv.includes("--expose-internals")) {
@@ -40,6 +40,12 @@ const BASE = {
     "fx-modules/alpha/run/getCollectionsFormat.mjs": fn('return { c: { type: "String" } };'),
     "fx-modules/omega/basedata/collections.mjs":
         'export default async function () {\n    const format = {};\n    for (const p of ß.patterns()) format[p] = await ß.ModuleManager.getModuleExports(p, "run").getCollectionsFormat();\n    return { format };\n}\n',
+    // Two commands, one in a module with a mode suffix, and their literal callers from other modules.
+    "fx-modules/alpha/commands/take.mjs": "export const inputSchema = { properties: {} };\nexport async function execute() {\n    return { success: true };\n}\n",
+    "fx-modules/probe@dev/commands/take.mjs": "export const inputSchema = { properties: {} };\nexport async function execute() {\n    return { success: true };\n}\n",
+    "fx-modules/beta/run/viaSuffixedIngress.mjs": fn('return this.ingress(ß.module["probe@dev"]).commands.take({});'),
+    "fx-modules/beta/run/viaIngress.mjs": fn("return this.ingress(ß.module.alpha).commands.take({});"),
+    "fx-modules/gamma/run/viaExports.mjs": fn('return ß.ModuleManager.getModuleExports("alpha", "commands").take({});'),
     "fx-modules/delta/run/other.mjs": fn("return 1;"),
     "fx-modules/delta/hooks/other.delta.mjs": fn("return 1;"),
     "fx-modules/delta/vue/Thing.vue": "<template><div /></template>\n",
@@ -114,7 +120,7 @@ function tree(files = {}) {
     const plan = (evidence = live(), more = {}) =>
         planFormats({ sources, evidence, dbThreads: ["admin", "mcp", "worker"], restarted: ["worker"], dbSites: inv.dbSites, delta: new Set(changes.map((c) => c.name)), ...more });
     const gated = (formats) => gate({ image: root, candidateFiles, deployedFiles, parser, formats, inv });
-    return { root, sources, state, plan, gated, candidateFiles, deployedFiles };
+    return { root, inv, sources, state, plan, gated, candidateFiles, deployedFiles };
 }
 const verdict = (p, id) => p.collections.find((c) => c.id === id)?.verdict;
 
@@ -126,6 +132,13 @@ try {
         !t.sources.needsEvidence && t.sources.definitions.every((d) => d.state === "unchanged"),
         t.sources.definitions.map((d) => d.state),
     );
+    // commands/ is wired as run/ is: a call by name resolves to the command's file.
+    const command = "fx-modules/alpha/commands/take.mjs";
+    for (const caller of ["fx-modules/beta/run/viaIngress.mjs", "fx-modules/gamma/run/viaExports.mjs"])
+        check("command call resolves: " + caller, t.inv.closure(caller).has(command), [...t.inv.closure(caller)]);
+    const suffixed = t.inv.closure("fx-modules/beta/run/viaSuffixedIngress.mjs");
+    check("command call resolves in a module with a mode suffix", suffixed.has("fx-modules/probe@dev/commands/take.mjs"), [...suffixed]);
+    check("a computed module lookup can reach a command", reaches("module", command, t.inv.index));
     t = tree({ "fx-modules/delta/selftest/probe.mjs": fn("return 2;") });
     check("a changed selftest needs no evidence", !t.sources.needsEvidence);
 

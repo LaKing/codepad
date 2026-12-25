@@ -97,6 +97,14 @@ function treeWideKeys(entries) {
     return entries.map((e) => e.test).filter((key) => Boolean(ß.selftest.tests.get(key)?.treeWide));
 }
 
+// The line that names the tests which skipped themselves (ß.selftest.skip), or none. stage-selftest-report.mjs reads it:
+// a SKIP line alone does not tell such a skip from a test that the runner did not start, because both have a reason. It
+// stands before the summary, which a reader takes as the last line of the thread.
+export function selfSkippedLine(thread, results) {
+    const keys = results.filter((r) => r.selfSkipped === true).map((r) => r.test);
+    return keys.length ? [thread + ": skipped by the test itself: " + keys.join(" ")] : [];
+}
+
 // The --list label of a tree-wide guard: whether a module drive that does not select its module pulls it in. So
 // `selftest --list --tree-wide` with no filter lists exactly the guards every module drive runs.
 function guardLabel(t) {
@@ -165,6 +173,6 @@ async function answer(request, signal) {
     const summary = ß.THREAD + ": " + results.length + " tests, " + failed + " failed" + (guards.length ? "; tree-wide: " + guards.join(" ") : "");
 
     // Error-as-value: failures exit 1 with the report (see cli/module.md)
-    const text = [...lines, summary].join("\n");
+    const text = [...lines, ...selfSkippedLine(ß.THREAD, results), summary].join("\n");
     return failed > 0 ? new Error(text) : text;
 }

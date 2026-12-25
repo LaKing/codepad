@@ -39,6 +39,11 @@
 ## total: every thread is probed at once, and the lines are collected in
 ## registry order. That is a failure path, and it still returns.
 
+if [[ $(uname -s) == Darwin ]]
+then
+    source "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../platform/tooling.sh" || exit 1
+fi
+
 ## The project root this reports on. READY_ROOT exists for the fixtures that
 ## exercise the not-running and stale-socket branches against a scratch tree.
 ROOT="${READY_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -351,6 +356,14 @@ mongod_fact()
 		echo "mongod:        NO SOCKET — $MONGO_SOCKET does not exist"
 		return 1
 	fi
+
+    if [[ $(uname -s) == Darwin ]]
+    then
+        source "$ROOT/@installation-modules/mongodb/darwin.sh" || return 1
+        mongodb_darwin_load && mongodb_darwin_proof "$ROOT" "$MONGO_SOCKET" "$PROBE_TIMEOUT" && return 0
+        echo "mongod:        UNKNOWN — cannot prove the native project daemon on $MONGO_SOCKET"
+        return 1
+    fi
 
 	inode=$(awk -v path="$MONGO_SOCKET" '$4 == "00010000" && $6 == "01" && $8 == path { print $7; exit }' /proc/net/unix 2> /dev/null)
 	[[ -n "$inode" ]] || inode=$(canonical_socket_inode)

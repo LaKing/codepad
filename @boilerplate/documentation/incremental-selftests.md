@@ -45,12 +45,32 @@ A passed test stays valid until one of its inputs changes. The unit is the modul
 | `tests` | result, threads and time of each test |
 | `verifiedAt` | the time of the drive |
 
-The file is valid when all these inputs are equal to the current tree and it holds a pass for each test that the drive would run. One difference runs the whole module. The application is not part of the key: D250 and flexpont use the same file for the same framework module.
+The file is valid when all these inputs are equal to the current tree and it holds a pass for each test on each thread where the drive would run it. A pass on the worker only is not enough for a test that the worker and the admin thread plan. One difference runs the whole module. The application is not part of the key: D250 and flexpont use the same file for the same framework module.
 
 - `module-content.mjs [<root>]` prints the checksums and the direct dependencies of a tree. It ignores the generated files that the anchored collection lines of `.gitignore` name.
 - `module-results.mjs` holds the rule: `invalid` (why a record cannot be used), `scopeOf` (which modules a change puts under check) and `recordsOf` (what a finished drive proves). `tests.sh --affected` uses `scopeOf` and `invalid` and has no rule of its own.
 - `module-scope.mjs [<root>]` prints what a caller that plans drives needs of a tree: `declarations` and `subscribers` of the hooks with their signatures, the direct `dependencies`, and `contents`, the `content` identity of each module. devpanel uses it as its pool's hook reader.
 - `stage-module-selftest.sh <instance> <starter> --results=<file> <filter>...` leaves out the modules with a valid record. `<file>` is a `module-testresults-set/v1`: `{ schema, records: { "<collection>/<module>": <record> } }`. The tree-wide guards always run. The output says for each module why it runs or is reused, and it ends with `== <path>/module.testresults` and the new records: `{ schema, records: { "<collection>/<module>": <record> }, failed: { "<collection>/<module>": <reason> } }`. A reused module is in neither: the report has each of its tests with `reused`. Each entry of the report names the `module` of its test. The caller stores the records. Nothing in the framework writes a `testresults.json`.
+
+The drive compares the results with the threads that plan each test. A module that ran has one of three outcomes:
+
+| Outcome | When | Where it is |
+|---|---|---|
+| passed | Each planned test passed on each of its threads. | `records`. The caller stores the record. |
+| failed | A test failed on a thread, or it has no result on one of its threads. | `failed`. The drive failed, and the caller removes the older record. |
+| skipped | No test failed or is missing, but a test skipped itself. | In neither map. The drive did not fail. The output says `no stored result for <module>: skipped itself: <key> on <thread> (<reason>)`. |
+
+A tree-wide guard is in no record, because each drive runs it. A module with such a guard is thus never reused. The result of the guard counts for its own module: when the guard fails, has no result or skips itself, the module has the outcome of the table.
+
+The report names the owner of a test from the module registry of the instance, not of the tree that holds the script. A module name that exists in two collections has no certain owner: its module gets no record, and no stored record of it is reused.
+
+**A test skips itself** when it returns `ß.selftest.skip("<reason>")` because a prerequisite is absent. The runner marks this result with `selfSkipped`. The CLI names these tests in the line `<thread>: skipped by the test itself: <keys>`, and the report repeats the mark on the entry. Only this mark and a reason make a skip deliberate. The text of a reason proves nothing: the runner also gives a reason to a test that it did not start.
+
+- A skip without the mark or without a reason counts as "did not run". Examples are a deadline, an orphan and a cancellation. A test without a result line and a thread that ended before its complete reply count in the same way.
+- The worst outcome of all threads decides: failed before skipped, skipped before passed. A pass on one thread does not replace the missing result of another thread.
+- A heavy test that `--skip-heavy` leaves out is not planned. It is in none of these rules.
+- A skipped module runs again in the next filter drive on the same instance. The caller can still have an older record that is valid for the same content: a failure makes a module run in spite of its valid record. The file `runtime/modules-tier/selftest-failed.tsv` of the instance names each such failure as `<thread><tab><key>`. While a module is in the file, a filter drive that selects it reuses no record of it. A line goes when its test passes on its thread, or when a drive with `--results` that selects the module no longer plans the test there. A test that skips itself, a missing result and a drive that does not select the module resolve nothing. A test that skips itself in a module of the file gets a line too. The SKIP lines of the output and the entries of the report name each test with its reason.
+- Do not add a field to `module.testresults` without a change of its reader. devpanel refuses a file with an unknown field, and then no record of that drive is stored.
 
 A changed core makes every record invalid, but it starts no run. A change that breaks only an indirect dependent is found by the weekly full verification. `verify.sh` and `tests.sh --full` read no record.
 

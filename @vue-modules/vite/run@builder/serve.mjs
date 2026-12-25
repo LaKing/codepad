@@ -57,7 +57,7 @@ export default async function ({ buildname, root, lang, ...args }) {
             port: vitePort,
             strictPort: true,
             https: true,
-            host: "0.0.0.0",
+            host: ß.DEFAULT_LISTENER_HOST,
             hmr: {
                 port: vitePort,
                 host: hostname,
@@ -70,18 +70,18 @@ export default async function ({ buildname, root, lang, ...args }) {
             },
             proxy: {
                 "^/([a-zA-Z0-9-]+).(jpg|gif|png|pdf|json|mp3|mp4|wav|avi|ogg|ico|svg|webp)$": {
-                    target: "https://" + ß.HOSTNAME,
+                    target: "https://" + ß.HOSTNAME + ß.PUBLIC_PORT_SUFFIX,
                     changeOrigin: true,
                     secure: false,
                     ws: true,
                 },
                 "/logos": {
-                    target: "https://" + ß.HOSTNAME,
+                    target: "https://" + ß.HOSTNAME + ß.PUBLIC_PORT_SUFFIX,
                     changeOrigin: true,
                     secure: false,
                 },
                 "/bg": {
-                    target: "https://" + ß.HOSTNAME,
+                    target: "https://" + ß.HOSTNAME + ß.PUBLIC_PORT_SUFFIX,
                     changeOrigin: true,
                     secure: false,
                 },

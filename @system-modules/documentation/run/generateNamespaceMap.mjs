@@ -1,4 +1,4 @@
-// @DOC Generates the ß-namespace map: every loader-wired name (fun/run/store/rpc in their callable forms with named
+// @DOC Generates the ß-namespace map: every loader-wired name (fun/run/store/commands/rpc in their callable forms with named
 // exports, ß.config/aid, hooks, timers), core ß.* globals, channel handlers, Vue components, collection definitions and
 // document-seed directories mapped to source file, scope (thread/build/pattern) and @DOC line.
 // Derived from the same directory conventions the loaders use, so it cannot drift from reality.
@@ -7,7 +7,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { loaderLine, namedExports } from "../include/loaderEntry.mjs";
 
-const LOADER_RE = /^(fun|run|store|rpc|config|aid)(?:@(.+))?$/;
+const LOADER_RE = /^(fun|run|store|commands|rpc|config|aid)(?:@(.+))?$/;
 const HOOKS_RE = /^hooks(?:@(.+))?$/;
 const TIMERS_RE = /^timers(?:@(.+))?$/;
 const CHANNEL_RE = /^(?:(.+)\.)?(channel|socket)(?:@(.+))?$/;
@@ -68,8 +68,8 @@ export default async function () {
         return m ? { name: m[1], thread: m[2] } : { name: basename, thread: "" };
     }
 
-    const entries = []; // { kind, name, scope, file, doc }; fun/run/store/rpc also { module, item, exports }
-    const CALLABLE = new Set(["fun", "run", "store", "rpc"]);
+    const entries = []; // { kind, name, scope, file, doc }; fun/run/store/commands/rpc also { module, item, exports }
+    const CALLABLE = new Set(["fun", "run", "store", "commands", "rpc"]);
     const parse = ß.acorn.parse();
 
     async function add(kind, name, scope, file) {
@@ -115,7 +115,8 @@ export default async function () {
                         continue;
                     }
                     // name is the sort key that groups a module's items; the printed line comes from loaderLine.
-                    const exports = namedExports(await fs.readFile(file, "utf8").catch(() => ""), parse);
+                    // A command's named exports (inputSchema, preview, execute) are read by its loader and are not callable by name.
+                    const exports = kind === "commands" ? [] : namedExports(await fs.readFile(file, "utf8").catch(() => ""), parse);
                     const scope = thread || folderThread || "";
                     entries.push({ kind, name: module + "/" + name, module, item: name, exports, scope, file: rel(file), doc: await firstDocLine(file) });
                 }
@@ -175,6 +176,7 @@ export default async function () {
         ["fun", "Sync functions (`fun/` — own `this.fun.<name>`, cross-module `this.ingress(ß.module.<module>).fun.<name>`)"],
         ["run", "Async procedures (`run/` — own `this.run.<name>`, cross-module `this.ingress(ß.module.<module>).run.<name>`)"],
         ["store", "Stores (`store/` — own `this.store.<name>.<export>`, cross-module `this.ingress(ß.module.<module>).store.<name>.<export>`)"],
+        ["commands", "Commands (`commands/` — own `this.commands.<name>(input, expect)`, cross-module `this.ingress(ß.module.<module>).commands.<name>(input, expect)`)"],
         ["rpc", "RPC endpoints (`rpc/` — own `this.rpc.<name>()`, cross-module `this.ingress(ß.module.<module>).rpc.<name>()`, one thread `.rpc.<name>.<thread>()`)"],
         ["config", "Config definitions (`ß.config.*`)"],
         ["aid", "AI/MCP aids (`ß.aid.*`)"],
@@ -192,11 +194,12 @@ export default async function () {
     md += "loaders use — do not edit; regenerate by restarting. One line per name:\n";
     md += "`name` (scope) — source file — @DOC description. Scope is the thread target,\n";
     md += "build, or pattern; empty scope = all threads.\n\n";
-    md += "fun/run/store/rpc entries show their callable forms: `this.<kind>.<name>` inside the\n";
+    md += "fun/run/store/commands/rpc entries show their callable forms: `this.<kind>.<name>` inside the\n";
     md += "owning module · `this.ingress(ß.module.<module>).<kind>.<name>` from another one. The bare\n";
     md += "`ß.fun`, `ß.run`, `ß.store` and `ß.rpc` roots are closed and hold no per-module names.\n";
     md += "`exports:` lists the file's named exports: for fun/run/store each is callable as\n";
-    md += "`.<name>.<export>`; in rpc/ a named export is a handler declaration (`system`).\n\n";
+    md += "`.<name>.<export>`; in rpc/ a named export is a handler declaration (`system`).\n";
+    md += "A commands entry lists none: the loader reads its exports, callers use the entry itself.\n\n";
     md += "Grep this file for a module name, an item name, any `ß.` global, hook, channel,\n";
     md += "component, or collection to find its source file without searching the codebase.\n";
 

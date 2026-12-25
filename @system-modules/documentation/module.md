@@ -15,7 +15,7 @@ Scans all modules for `@DOC` comments in `.mjs` files and `module.md` content, t
 
 Index descriptions are the **first sentence** of the file's first paragraph (hard-wrapped source lines are joined before truncating at a word boundary), so a description is never cut mid-sentence by a line wrap.
 
-The doctag thread also generates the **ß namespace map** (`runtime/application-documentation/namespace-map.md`): every loader-wired name (`fun/run/store/rpc` items in their callable forms, `this.<kind>.<name>` and `this.ingress(ß.module.<module>).<kind>.<name>`, with the file's named exports; `ß.config/aid`, hooks, timers), core `ß.*` globals, channel handlers, Vue components, collection definitions and seed directories, mapped to source file + scope + `@DOC` line. It is derived from the same directory conventions the loaders use, so it cannot drift. Grep it to find where any name lives.
+The doctag thread also generates the **ß namespace map** (`runtime/application-documentation/namespace-map.md`): every loader-wired name (`fun/run/store/commands/rpc` items in their callable forms, `this.<kind>.<name>` and `this.ingress(ß.module.<module>).<kind>.<name>`, with the file's named exports except for `commands`; `ß.config/aid`, hooks, timers), core `ß.*` globals, channel handlers, Vue components, collection definitions and seed directories, mapped to source file + scope + `@DOC` line. It is derived from the same directory conventions the loaders use, so it cannot drift. Grep it to find where any name lives.
 
 The doctag thread also runs a **documentation health check**, written to `runtime/reports/doc-drift.md`:
 - **Drift**: one `git log` walk maps every path to its last commit time; any `module.md` whose commit trails its module's newest non-markdown code commit by more than 30 days is flagged (`ntc` lines + report). Drift does not prove a doc wrong; it marks where to look first.
@@ -27,7 +27,8 @@ the directory name), and `run/syncSkills.mjs` projects each source into
 both `.claude/skills/<skill-name>/` and `.agents/skills/<skill-name>/` as generated copies carrying an
 `@generated skill-linker` marker after the frontmatter (Claude Code's skill
 discovery does not follow symlinks, so copies are used). Edit the module
-source, never the copy — the next doctag run overwrites it. Generated copies
+source, never the copy — the next doctag run overwrites it. In a source container, where
+doctag never runs, `@boilerplate/tooling/sync-skills.mjs` runs the same linker. Generated copies
 whose source vanished are removed; entries in either destination without the marker
 are hand-authored and never touched (a name clash with one is reported and the
 source is skipped only in that destination). Files and symlink entries are also

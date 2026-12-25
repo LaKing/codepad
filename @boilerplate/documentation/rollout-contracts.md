@@ -21,7 +21,7 @@ Run `node --expose-internals @boilerplate/tooling/contract-plan.mjs inventory [-
 A site is changed when a file of its closure is in the change set. The closure of a site file holds, transitively:
 
 1. its static relative imports;
-2. the `fun/`, `run/` and `store/` files it reaches through `this.<kind>.<x>`, `this.ingress(ß.module.M).<kind>.<x>` and `getModuleContext("M").<kind>.<x>`;
+2. the `fun/`, `run/`, `store/` and `commands/` files it reaches through `this.<kind>.<x>`, `this.ingress(ß.module.M).<kind>.<x>` and `getModuleContext("M").<kind>.<x>`;
 3. the entry files of its own module (`module.mjs`, `module@*.mjs`) with their imports, because a handler reads members that the entry supplies;
 4. the publisher file `<collection>/<module>/ß.<name>.mjs` of every `ß.<name>` it reads;
 5. for a `.vue` client, the relative imports of its `<script>` blocks.

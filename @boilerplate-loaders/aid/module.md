@@ -103,6 +103,10 @@ A throwing handler is caught by the loader wrapper (logged via `đ`) and yields 
 
 The MCP server lists and calls these tools as `<module>.<toolName>` on the `mcp` thread (port 7900); transport, authentication and OAuth are documented in `@system-modules/mcp-server/module.md`.
 
+### Command aids (`ß.commandAid`)
+
+An aid file may expose some of its module's commands (`@boilerplate-loaders/commands`) instead of writing a handler: `const aid = ß.commandAid({ commands: [...], description, category, permission })`, then `export default aid.handler` and `export const { description, instruction, inputSchema, category, permission } = aid`. The file is ordinary to this loader. The adapter gives `describe`, the SYSTEM and anonymous refusal, the execution-side supervision check, the plan binding (`$function.expect.planHash`), `removalRefused` on every run and `ß.translate`; the module declares `this.impose(ß.commandAid)`. Contracts and the wiring a command aid needs (release profile, risk row, statements): `@boilerplate-loaders/commands/module.md`.
+
 ## Pitfalls
 
 - The `@<thread>` filename suffix matches the thread NAME (`ß.THREAD`) only — `toolName@servers.mjs` matches nothing because `servers` is a role; use the `aid@servers/` directory for role targeting.

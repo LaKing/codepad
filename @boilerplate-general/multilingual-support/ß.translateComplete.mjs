@@ -3,7 +3,7 @@
 // Decision: the fallback picks ONE language for the whole string and then runs ß.translateString once, so the
 // untagged text between the tagged chunks stays where it was and the result is never a mix of languages.
 // Order: the chosen language, ß.DEFAULT_LANG, the other registered languages, any other language tagged in the text.
-// A string without `¤¤&` is returned as it is: ß.translateString would drop a plain text that starts with `&`.
+// A string without `¤¤&` is returned directly without scanning chunks.
 import { translateGraph } from "./include/translateGraph.mjs";
 
 // The languages tagged in the text, in order, each with whether any of its chunks holds more than whitespace.

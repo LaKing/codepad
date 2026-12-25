@@ -2,6 +2,14 @@
 
 Framework-owned developer commands live together in `@boilerplate/tooling/` and operate on the project root, including when `@boilerplate` is an uplinked symlink in an application checkout. Each tool has its own section below, under its file name. `§ <name>` names a section of `@boilerplate/documentation.md`.
 
+## Native development tools
+
+See the [macOS guide](../platform/darwin/README.md) for the installer, foreground lifecycle, browser tests and host-specific limits.
+Use `node @boilerplate/tooling/export-macos.mjs NEW_DIRECTORY [--app CHECKOUT]` to prepare a source-only framework and application pair with relative links.
+Run `node @boilerplate/tooling/audit-platform.mjs --app ../d250.hu-project --files` from the framework to review operating system dependencies.
+The `test-platform*`, `test-macos-setup.mjs` and `test-darwin-packages.mjs` checks can run offline. The `--fetch` option needs registry access.
+Run `test-darwin-socket.mjs` and `test-darwin-lifecycle.mjs` via the native commands on the Mac.
+
 ## What to run after a change
 
 Everything here runs in the source container, without a running framework. `offline-gates.mjs` runs every `check-*.mjs`; the rows name the checks that speak to one kind of change, for a quick answer before the full run.
@@ -16,7 +24,9 @@ Everything here runs in the source container, without a running framework. `offl
 | a `this.ingress` / `this.impose` or a service factory call | `check-namespace-scan.mjs`, `check-ingress-at-boot.mjs`, `check-service-factory-imposes.mjs`, `check-factory-closure.mjs`, `check-optional-dependencies.mjs` | a bare `ß.<kind>.X` consumer or a module cycle (the boot would exit 109); a module first reached after boot; a factory used without `this.impose`; a dependency treated as optional |
 | a selftest | `check-selftest-exports.mjs`, `check-selftest-global-swap.mjs` | a selftest file without exactly one async default; a selftest that holds a replaced `globalThis.ß` across an `await` without `serial`, or deletes it |
 | database access | `check-raw-driver-access.mjs`, `check-read-scope.mjs` | raw MongoDB access outside the database layer; a read decision that bypasses the read gate |
+| a channel handler (`*.channel/*.mjs`), a Fox seed's `onAction`, an aid operation, or the parity gate | `check-aid-parity.mjs`, `node @boilerplate/tooling/test-aid-parity.mjs <empty scratch dir>` | a UI or Fox action with no assistant path (a declared command or an `@parity` route) and no declared exception; an `@parity` line naming an unknown aid or operation |
 | the relation seal (`core/module-manager.mjs`, `sealRelations`) | `node @boilerplate/tooling/test-relation-seal.mjs <empty scratch dir>` | a relation that appears after boot; a refusal that ends the thread or stays silent; a selftest or CLI context that records |
+| a skill (`<module>/skills/`) | `node @boilerplate/tooling/sync-skills.mjs` in every checkout that uses it | a stale, invalid or blocked skill copy |
 | a `module.mjs` | `check-module-entrypoint-lines.mjs` | an entrypoint over 250 lines |
 | the quick-deploy plan and its restart (`quick-plan*`, `quick-deploy.sh`, `release-worktree.mjs`) | `node @boilerplate/tooling/test-quick-plan.mjs`, `node @boilerplate/tooling/test-quick-plan-inputs.mjs`, `bash @boilerplate/tooling/test-deployment-target.sh <scratch>` (lanes `plan`, `restart`) | a host printed for an unproven import; planner inputs that differ from the receipt; a `describe` that writes or differs from `prepare`; a mutation before the plan or under `--plan`; a noop or scoped restart where a full one is needed |
 | `reload.sh`, the reload planner (`reload-*.mjs`) | `bash @boilerplate/tooling/test-reload-waves.sh <scratch>`, `node @boilerplate/tooling/test-contract-plan.mjs`; on the deployment the `selftest-cli` selftests `reload-plan-*` | a wave that starts before the earlier one is ready; a manual thread or a running task that is restarted; a wrong thread set; a targeting rule that differs from the loaders |
@@ -43,6 +53,7 @@ node @boilerplate/tooling/check-service-factory-imposes.mjs [<root>...]
 node @boilerplate/tooling/check-factory-closure.mjs [--only <collection>]... [<root>...]
 node @boilerplate/tooling/check-raw-driver-access.mjs [<root>...]
 node @boilerplate/tooling/check-read-scope.mjs [<root>...]
+node @boilerplate/tooling/check-aid-parity.mjs [--list | --inventory]
 node @boilerplate/tooling/check-optional-dependencies.mjs [<root>...]
 node @boilerplate/tooling/check-hook-declarations.mjs [<root>...]
 node @boilerplate/tooling/check-hook-replacements.mjs [<root>...]
@@ -110,7 +121,7 @@ The database-format part of the rollout and the gate. `node @boilerplate/tooling
 - `stage-selftest-partition.mjs` records the full inventory on each of two isolated instances of one snapshot. It selects whole threads. See `stage-instances.md` for the output and the rules to combine both parts. The replies suite runs `test-stage-selftest-partition.mjs`.
 - `stage-selftest-remote.mjs` holds the snippets that run inside a thread over `eval`.
 - `stage-selftest-evidence.mjs` checks results against the test lists and prints the `timing:` lines. Its `compare <output-a> <output-b>` command exits 0 (equal), 1 (different) or 3 (incomplete, not equal).
-- `stage-selftest-report.mjs` builds the report that devpanel reads.
+- `stage-selftest-report.mjs` builds the report that devpanel reads. It names the owner of each test from the module registry of the instance (`--root=<instance>`). A module name in two collections gets no owner.
 
 `--results=<file>` leaves out the modules whose stored result is valid (`module-content.mjs`, `module-results.mjs`, `stage-selftest-reuse.mjs`; [Stored results](../documentation/incremental-selftests.md#stored-results)).
 
@@ -165,6 +176,10 @@ Offline regressions: `test-module-results.mjs`, `test-stage-selftest-reuse.mjs`,
 ## check-pitfalls-headings.mjs
 
 `check-pitfalls-headings.mjs` checks the `## Pitfalls` heading (§ Creating Modules, content contract) offline, from the project root: in every `module.md` under it, a heading whose text starts with "pitfall" (any level, any case; fenced code blocks skipped) is the exact line `## Pitfalls`. The files are found by walking the tree, not from `check-module-names.mjs`'s inventory, so module templates such as `@boilerplate/install/default-modules/` are covered; directory symlinks are followed, while dot entries, `node_modules` and the top-level `runtime`, `datastore`, `config`, `secrets` and `var` are skipped. Exit `0` clean, `1` a violation (each printed as `<path>/module.md:<line> "<heading>"`), `2` a directory or `module.md` could not be read, or none was found (not a pass). It has no allow-list. It is not a `verify.sh` or `checkpoint.sh` gate.
+
+## sync-skills.mjs
+
+`sync-skills.mjs [--check] [<root>]` runs the skill linker (`@system-modules/documentation/module.md`) without a boot. It copies every module's `skills/` into the root's `.claude/skills/` and `.agents/skills/`. `--check` writes nothing. `checkpoint.sh` runs it after the commit and only reports a failure. Exit `0` the copies are current, `1` a skill is blocked or invalid (with `--check`, also stale), `2` a wrong argument or no usable module inventory.
 
 ## check-doc-coverage.mjs
 
@@ -270,6 +285,24 @@ The owner is exactly two files of the `database` module, `collection/permissions
 
 Exit `0` clean, `1` a site (printed as `file:line <kind> (<detail>) in <module>`) or an application-list problem, `2` an unparsable file, an unreadable application list or no module found (not a pass). The planted forms are pinned on a fixture tree by `tester@dev/selftest@worker/read-scope-check`. It is not a `verify.sh` or `checkpoint.sh` gate.
 
+## check-aid-parity.mjs
+
+`check-aid-parity.mjs` checks the rule "every UI or Fox action has an assistant path, or says why it has none" offline, from the project root. It reads the acorn AST of two kinds of site with `aid-parity-sites.mjs`:
+
+-   **Channel sites**: a handler registration in a file whose directory ends in `.channel` (today every one is `admin.channel/`). A registrar is `Reaction`, `Receive`, `Track` or a PascalCase name ending in one (`GuardedReaction`), plus every local name bound to one (`{ Reaction: R }`, `const r = Reaction`, `new Proxy(Reaction, …)`). `R.<name>(…)` is keyed `<file> R.<name>`, a computed `R[x](…)` `<file> R[]`, and a registrar handed on as a value `<file> R(escaped)`. `Route.onReceive(…)` is no site.
+-   **Fox sites**: an `onAction` property of a seed `documents*/<dir>/<seed>.mjs`, read from its `read("<x>")` sidecar at `<dir>/<seed>/<x>` or from an inline string, keyed `<file> onAction`. A missing sidecar or any other form keys the site `<file> onAction(unresolved)`: the site stays.
+
+A site is covered by a `….commands.<name>(…)` call of a command declared in some module's `commands*/` directory (for Fox: `NS.<leaf>(…)` where `NS` is a key a `hooks*/vmNamespace*.mjs` returns and the same module maps `<leaf>` to `this.commands.<leaf>`; a name match alone covers nothing), or by an annotation in the comment block directly above the registration (for Fox: any comment of the seed or its sidecar):
+
+```js
+// @parity aid:<module>.<aid>:<op>   the aid operation that does the same; the aid and its literal operation enum are checked
+// @parity crud:<db>.<col>           plain database-write CRUD on that collection
+// @parity ui-only: <reason>         a channel handler with no assistant counterpart
+// @parity fox-only: <reason>        a Fox action with no assistant counterpart
+```
+
+A malformed annotation, an unknown aid or operation, `ui-only` on a Fox site and `fox-only` on a channel site fail even where the site is allow-listed. The uncovered sites known on 2026-12-23 are listed in `check-aid-parity.allow.txt`, one line per site (a key repeats once per site), pinned by `CEILING` and `CENSUS` as in `check-raw-driver-access.mjs`, with the same composition-aware staleness. Covering a site removes its line and digest and lowers `CEILING`. `--list` prints every uncovered site in allow-list form; `--inventory` prints the parity inventory, one markdown row per site with its coverage and the counts per form. Exit `0` clean, `1` an uncovered site outside the allow-list, a bad annotation or an allow-list problem, `2` an unparsable file (not a pass). **What it cannot see**: a `channel/` or `channel@<role>/` directory, a registration inside `include/` (a registrar handed out of a scanned file shows as `R(escaped)`), longer alias chains, reflection and `.vue` files. It is accident-grade: it finds the usual registration styles, not a deliberate evasion. The fixture cases are pinned by `test-aid-parity.mjs` and its wrapper `tester@dev/selftest@worker/aid-parity-check`. It is not a `verify.sh` or `checkpoint.sh` gate.
+
 ## check-hook-declarations.mjs
 
 `check-hook-declarations.mjs` checks that hooks are declared: every hook the code references (`ß.hooks.<name>`, `this.hooks.<name>`, a literal or file-level const name) has a `hooks*/<name>[.@]*.mjs` handler, and every handler's hook is called. Passing the hook on (`this.impose(ß.hooks.route)`) or running its `.active` list counts as a call; an existence test alone is a probe. An optional extension point or probe carries `@hook-optional(name) reason` in a comment of a file that references or handles it; a computed `ß.hooks[expr]` site carries `@hook-dynamic(name, …)` naming the hooks it may reach. The rule and the annotations are in `@boilerplate-loaders/hooks/module.md`. The module map and the file walk are namespace-scan's, as for the check above, and the hooks loader module itself is skipped.
@@ -341,7 +374,7 @@ Arguments as `check-module-names.mjs`. Exit `0` clean. Exit `1` with one `<direc
 
 ## Application allow-lists of the ratcheted gates
 
-**Application allow-lists of the ratcheted gates.** Six gates carry a shrink-only framework list with its `CEILING` and `CENSUS` in framework source: `check-service-factory-imposes.mjs`, `check-include-imports.mjs`, `check-relative-imports.mjs`, `check-optional-dependencies.mjs`, `check-module-md-headings.mjs` and `check-raw-driver-access.mjs`. An application records its own known violations, which it cannot fix at once, in its own repository: `<gate>.allow.txt` at the application root (every scanned root, for the gates that take roots), named after the gate without `check-`: `service-factory-imposes.allow.txt`, `include-imports.allow.txt`, `relative-imports.allow.txt`, `optional-dependencies.allow.txt`, `module-md-headings.allow.txt`, `raw-driver-access.allow.txt`. `check-read-scope.mjs` has no framework list (the framework has no site) but reads an application's `read-scope.allow.txt` the same way. Without such a file the gate behaves exactly as it does in the framework. The file (read by `@boilerplate/tooling/application-allow-lists.mjs`) holds:
+**Application allow-lists of the ratcheted gates.** Seven gates carry a shrink-only framework list with its `CEILING` and `CENSUS` in framework source: `check-service-factory-imposes.mjs`, `check-include-imports.mjs`, `check-relative-imports.mjs`, `check-optional-dependencies.mjs`, `check-module-md-headings.mjs`, `check-raw-driver-access.mjs` and `check-aid-parity.mjs`. An application records its own known violations, which it cannot fix at once, in its own repository: `<gate>.allow.txt` at the application root (every scanned root, for the gates that take roots), named after the gate without `check-`: `service-factory-imposes.allow.txt`, `include-imports.allow.txt`, `relative-imports.allow.txt`, `optional-dependencies.allow.txt`, `module-md-headings.allow.txt`, `raw-driver-access.allow.txt`, `aid-parity.allow.txt`. `check-read-scope.mjs` has no framework list (the framework has no site) but reads an application's `read-scope.allow.txt` the same way. Without such a file the gate behaves exactly as it does in the framework. The file (read by `@boilerplate/tooling/application-allow-lists.mjs`) holds:
 
 -   entries in the framework list's form, one per line (`--list` prints the current violations in that form); `#` comments and blank lines are ignored, so a reason goes on a comment line above its entry;
 -   exactly one `CEILING <n>` line: the number of entries;

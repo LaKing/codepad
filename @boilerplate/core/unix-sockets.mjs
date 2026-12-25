@@ -1,7 +1,7 @@
 // @DOC The one rule for every Unix socket path the framework creates: byte limits, fit-or-fail and fit-or-relocate builders, the master pre-flight and the short fixture-root allocator.
 /* @DOC
 ## Unix socket paths
-A Unix socket path is limited by `sun_path`: 108 bytes including the NUL, so 107 usable. mongod is held to 103
+A Unix socket path is limited by `sun_path`: 107 usable bytes on Linux and 103 on Darwin, reserving one byte for NUL. mongod is held to 103
 (`@installation-modules/mongodb/provision.sh` refuses longer). Every socket the framework creates gets its path here:
 
 - **Fit-or-fail** — sockets that outside tools address by a fixed path stay where they are and are refused with
@@ -11,7 +11,8 @@ A Unix socket path is limited by `sun_path`: 108 bytes including the NUL, so 107
   the project when they fit; otherwise they move to `/tmp/bp-<sha256(directory)[:12]>/`. Fixture sockets get a
   short private root from `allocateShortRoot`: `runtime/temporary` when it fits, else a mkdtemp root in the OS
   temporary directory (`/tmp` when `TMPDIR` points into `/run/user`); `choosePlacement` refuses any candidate
-  under `/run/user`, so a checkout there also falls back to the temporary directory.
+  under `/run/user`, so a checkout there also falls back to the temporary directory. If the per-user path is too
+  long on Darwin, the last candidate is the validated physical system temporary directory `/private/tmp`.
 
 The socket base is never the systemd-logind runtime directory `/run/user/<uid>`: logind removes it when the user's
 last login session ends, and the service holds no session, so an operator's SSH logout would delete live sockets
@@ -30,7 +31,9 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
-export const SUN_PATH_MAX = 107; // Linux sockaddr_un.sun_path is 108 bytes including the terminating NUL
+import { host } from "../platform/index.mjs";
+
+export const SUN_PATH_MAX = host.socketBytes;
 export const MONGOD_SOCKET_MAX = 103; // provision.sh's refusal threshold; a mongodb-provision-socket-limit selftest pins the two together
 export const PLACEMENT_MARGIN = 8; // fixture placement headroom only; the limits themselves are never relaxed
 const MKDTEMP_SUFFIX = "XXXXXX";
@@ -161,10 +164,14 @@ export async function validateBase(dir, { uid = process.getuid(), lstat = fsp.ls
 
 // No XDG_RUNTIME_DIR or /run/user/<uid> candidate, and a TMPDIR pointing into /run/user is replaced by /tmp.
 export function defaultCandidates({ checkout, tmpdir = os.tmpdir() }) {
-    return [
+    const candidates = [
         { name: "runtime/temporary", dir: path.join(checkout, "runtime", "temporary"), preferred: true },
         { name: "os.tmpdir", dir: isLogindRuntime(tmpdir) ? "/tmp" : tmpdir, allowStickyWorldWritable: true },
     ];
+    if (host.shortFixtureBase && host.shortFixtureBase !== tmpdir) {
+        candidates.push({ name: "short-temporary", dir: host.shortFixtureBase, allowStickyWorldWritable: true });
+    }
+    return candidates;
 }
 
 // The socket whose headroom is smallest under a root at `base/<prefix>XXXXXX`, with its measured bytes.

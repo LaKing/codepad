@@ -45,6 +45,7 @@ import * as print from "./logging/include/print.mjs";
 import path from "node:path";
 import fs from "node:fs";
 import { TIMING as SHUTDOWN_TIMING } from "./core/shutdown.mjs";
+import { host as runtimeHost } from "./platform/index.mjs";
 import { registerChild, unregisterChild } from "./core/process-registry.mjs";
 import { applicationStopRequest } from "./core/exit-codes.mjs";
 import UNIT_MODE, { MODE_KEYS } from "./core/unit-mode.mjs";
@@ -90,6 +91,7 @@ export default async function main(initializationals = {}) {
     // here, before the discovery, makes it canonical for the master's @dev/@prod
     // folder gate, every threads.mjs evaluation, and every forked child.
     process.env.NODE_ENV = UNIT_MODE;
+    if (UNIT_MODE === "development") runtimeHost.configureDevelopment?.(initializationals, process.env);
 
     // Entry mode keys are IGNORED, never fatal — an existing entry file must
     // not become a boot failure. Ignoring requires an active strip: prepOp
@@ -267,6 +269,7 @@ export default async function main(initializationals = {}) {
                     READY_THREADS: supervisor.readyThreads(),
                     LISTENERS: { ...ports.listeners },
                     PUBLIC_PORT: ports.publicPort,
+                    PUBLIC_PORT_SUFFIX: ports.publicPort === 443 ? "" : ":" + ports.publicPort,
                     VITE_PORT: ports.vitePort,
                     INSTANCE: ports.instanceName,
                     INSTANCE_TAG: ports.instanceTag,

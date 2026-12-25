@@ -5,7 +5,9 @@ import { StringDecoder } from "node:string_decoder";
 // The thread's CLI from the instance root, as codepad, with the instance's pinned Node (stage-enter.sh).
 const INNER = 'cd "$1" && source @boilerplate/tooling/stage-node-env.sh "$1" && exec "runtime/processes/cli/$2" "${@:3}"';
 const ENTER = 'source "$1/stage-enter.sh" && stage_enter "$2" bash -c "$3" _ "$2" "${@:4}"';
-const REFUSED = /ECONNREFUSED|ENOENT|No such file or directory|is not running, so there is no namespace/;
+// The last form ends each message of stage-enter.sh about a unit that it could not enter. Without it, the driver takes the
+// answer of a stopped unit as a lost reply, and waits without a limit for tests that do not run.
+const REFUSED = /ECONNREFUSED|ENOENT|No such file or directory|is not running, so there is no namespace|^stage-enter: .*; the command did not start$/m;
 
 // With a failure the CLI returns the whole report inside one colour sequence (@system-modules/cli/run/command.mjs), so
 // its first result line starts with ESC[31m and no anchored match would see it.

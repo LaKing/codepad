@@ -54,4 +54,8 @@ case $? in
 esac
 run git_push_if_needed || checkpoint_status=1
 
+## The doctag thread never runs in a source container, so the assistants' skill copies are refreshed here.
+## They are git-ignored; a blocked copy is reported and does not fail the checkpoint.
+"$NODE_BIN" @boilerplate/tooling/sync-skills.mjs || echo "skill copies are not current (see above); the checkpoint is not affected" >&2
+
 exit $checkpoint_status

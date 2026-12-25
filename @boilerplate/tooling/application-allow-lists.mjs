@@ -1,7 +1,7 @@
 // @DOC An application's own allow-list for a ratcheted offline check: <gate>.allow.txt at a scanned root, with its own CEILING and CENSUS, covering only that root's non-framework collections.
 //
 // The ratcheted checks (check-service-factory-imposes, -include-imports, -relative-imports, -optional-dependencies,
-// -module-md-headings, -raw-driver-access) keep the framework's list beside themselves with CEILING and CENSUS as
+// -module-md-headings, -raw-driver-access, -aid-parity) keep the framework's list beside themselves with CEILING and CENSUS as
 // constants in framework source. An application cannot edit those, so its own known violations live here, in a file
 // its repository owns: the same entry form as the framework list, plus one `CEILING <n>` line and one
 // `CENSUS <12 hex>` line per entry (the first 12 hex digits of the entry's SHA-256). The ratchet is the framework's:

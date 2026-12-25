@@ -32,6 +32,11 @@
 #
 # Tip: alias cli='bash <project-root>/@boilerplate/tooling/cli.sh'
 
+if [[ $(uname -s) == Darwin ]]
+then
+    source "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../platform/tooling.sh" || exit 1
+fi
+
 set -euo pipefail
 shopt -s nullglob
 

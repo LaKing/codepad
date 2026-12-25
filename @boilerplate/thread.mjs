@@ -42,6 +42,7 @@ import { resolveDependencies } from "./core/thread-discovery.mjs";
 import initThreads from "./core/init-threads.mjs";
 import { MODE_KEYS } from "./core/unit-mode.mjs";
 import { INSTANCE_KEYS } from "./core/instance-kind.mjs";
+import { host } from "./platform/index.mjs";
 import * as unixSockets from "./core/unix-sockets.mjs";
 import * as runtimePaths from "./core/runtime-paths.mjs";
 import * as datastorePaths from "./core/datastore-paths.mjs";
@@ -93,12 +94,14 @@ export default async function init(b = {}) {
     // that file would itself be a relative core import, and functions cannot ride the master's init payload.
     // Set before any collection loads, so module code may read it at top level.
     ß.UNIX_SOCKETS = Object.freeze({ ...unixSockets });
+    // Vite and device listeners have their own bind policy, independent of the Linux proxy configuration.
+    ß.DEFAULT_LISTENER_HOST = host.defaultListenerHost;
     // The other core helpers module code needs, on the same terms. ß.RUNTIME and ß.DATASTORE are not
     // here: the master computes both and sends them in the init payload. ß.SECRETS is an entry-overridable
     // constant, so it is computed only when the entry did not supply one.
     ß.RUNTIME_PATHS = Object.freeze({ ...runtimePaths });
     ß.DATASTORE_PATHS = Object.freeze({ ...datastorePaths });
-    ß.DOCUMENT_FILES = Object.freeze({ ...documentFiles, ...documentFilesRemoval });
+    ß.DOCUMENT_FILES = Object.freeze({ ...documentFiles, ...documentFilesRemoval, descriptors: host.descriptors });
     ß.BACKUP_SPACE = Object.freeze({ ...backupSpace });
     ß.MONGODB_CONNECTION = Object.freeze({ ...mongodbConnection });
     ß.COLLECTION_NAMESPACES = Object.freeze({ ...collectionNamespaces });

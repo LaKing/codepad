@@ -1,0 +1,65 @@
+{
+  "schema": "module-testresults/v1",
+  "module": "@system-modules/documentation",
+  "content": "sha256:4c9fc50fa54102173cebf863a4976999ba5454453fac50a8f88e8591e4e325f9",
+  "codeChecksum": "sha256:00f3b165976c7e3b63ca9031ba463759d932eafee681af688ebb0be0c1b61108",
+  "testsChecksum": "sha256:e0237d2a5fb8a0074a7216c567c63179e21847b0fba31586a2377efea82bcf2b",
+  "coreChecksum": "sha256:f4ffa2ad876d2000bdecf09dc587971095b6a336aaf87b2940b4ed55346a0429",
+  "dependencies": {
+    "@system-modules/namespace-scan": "sha256:6d2675648da9265f703a6140fd2cbbfac498edb3c7de013e6235d53c8dc1923d"
+  },
+  "testDependencies": {},
+  "mode": "development",
+  "tests": {
+    "documentation/changelog-text": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3011
+    },
+    "documentation/lazy-routes": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 46
+    },
+    "documentation/manual-build": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 110
+    },
+    "documentation/manual-release-only": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 175
+    },
+    "documentation/namespace-map-callable-forms": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 8640
+    },
+    "documentation/skill-linker-filesystem": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 411
+    },
+    "documentation/skill-linker-git": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 1433
+    }
+  },
+  "verifiedAt": "2026-12-24T22:18:52.576Z"
+}

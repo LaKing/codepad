@@ -6,7 +6,7 @@ export default async function ({ user_id, lang }) {
   	if (ß.MODE !== "development") return {}
     const documentation = {
         //flag: "group",
-        link: "https://" + ß.HOSTNAME + "/documentation.html",
+        link: "https://" + ß.HOSTNAME + ß.PUBLIC_PORT_SUFFIX + "/documentation.html",
         title: "¤¤&en DEV Documentation ¤¤&hu DEV Dokumentáció ¤¤",
         icon: "mdi-lifebuoy",
         target: "_blank",

@@ -93,10 +93,15 @@
 
 <script setup>
 /* global window */
-import { inject, ref, watch, nextTick } from "vue";
+import { inject, ref, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 
 const state = inject("contextMenuState");
-const restoreMenuFocus = inject("restoreMenuFocus", null);
+const menuFocus = inject("contextMenuFocus", null);
+
+// The global right-click handler replaces the native menu only while a renderer is mounted.
+onMounted(() => (state.hosts += 1));
+onBeforeUnmount(() => (state.hosts -= 1));
+
 const resolvedLabels = ref([]);
 const resolvedIcons = ref([]);
 const resolvedTitles = ref([]);
@@ -177,14 +182,17 @@ watch(() => state.show, (shown) => {
     if (!shown) clearInputSelection();
 });
 
+// Each handler takes `restoreMenuFocus` before it awaits the action: another menu can open while the action runs.
 function closeMenu() {
+    const restoreMenuFocus = menuFocus?.closing();
     state.show = false;
     clearInputSelection();
-    if (restoreMenuFocus) restoreMenuFocus();
+    restoreMenuFocus?.();
 }
 
 async function onInputSubmit(item, index) {
     if (isDisabled(item)) return;
+    const restoreMenuFocus = menuFocus?.closing();
     const raw = inputValues.value[index];
     state.show = false;
     clearInputSelection();
@@ -195,11 +203,12 @@ async function onInputSubmit(item, index) {
             console.error("Error executing menu input:", error);
         }
     }
-    if (restoreMenuFocus) restoreMenuFocus();
+    restoreMenuFocus?.();
 }
 
 async function onItemClick(item) {
     if (isDisabled(item)) return;
+    const restoreMenuFocus = menuFocus?.closing();
     state.show = false;
     if (item.onClick) {
         try {
@@ -208,7 +217,7 @@ async function onItemClick(item) {
             console.error("Error executing menu action:", error);
         }
     }
-    if (restoreMenuFocus) restoreMenuFocus();
+    restoreMenuFocus?.();
 }
 </script>
 

@@ -134,13 +134,17 @@ export function buildSelftestPlan({
         const decide = (decision, reasons) => (decisions[id] = { decision, reasons: [...new Set(reasons)], tests: runnable.length });
         if (!bounded || open.length || scope[id]) {
             // A guard runs in every plan that has a module under check, so a stored result does not have to hold it (stage-selftest-thread.mjs plan()).
-            const required = [...new Set(runnable.filter((rec) => !rec.guard).map((rec) => rec.key))].sort(codePointCompare);
+            const checked = byText(
+                runnable.filter((rec) => !rec.guard),
+                pairOf,
+            );
+            const required = Object.fromEntries([...Map.groupBy(checked, (rec) => rec.key)].map(([key, held]) => [key, held.map((rec) => rec.thread)]));
             const why = scope[id] ? invalid({ record: recordOf(id), content: after, module: id, mode, required }) : [];
             for (const rec of recs.filter((r) => r.blocked)) take(rec);
             if (!runnable.length) decide("no-tests", [...last, ...(scope[id] ?? []), "no running service registers a test of it that this run can start"]);
             else if (!bounded) decide("run", [...fallbacks.map((f) => f.reason), ...last]);
             else if (!last.length && !why.length)
-                decide("valid", [...scope[id], "its stored result is valid" + (required.length ? ", verified at " + recordOf(id).verifiedAt : "")]);
+                decide("valid", [...scope[id], "its stored result is valid" + (checked.length ? ", verified at " + recordOf(id).verifiedAt : "")]);
             else decide("run", [...last, ...(scope[id] ?? []), ...why]);
         } else decide("outside", ["neither it nor a direct dependency changed"]);
         if (decisions[id].decision !== "run") continue;

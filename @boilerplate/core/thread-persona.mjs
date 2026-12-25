@@ -163,7 +163,7 @@ export function personaSuffixApplies(suffix, self, persona) {
 }
 
 // The bases the directory loaders call ß.thread.loadTargetDirectories with (core/init-threads.mjs). Keep in step.
-const WIRED = new Set(["aid", "config", "fun", "hooks", "probe", "rpc", "run", "selftest", "store"]);
+const WIRED = new Set(["aid", "commands", "config", "fun", "hooks", "probe", "rpc", "run", "selftest", "store"]);
 
 // The thread that `relpath` (`<collection>/<module>/…`) is provably targeted at when that is neither `self` nor
 // `persona`, else null. Only the places the loaders read a suffix from count as proof: the collection name

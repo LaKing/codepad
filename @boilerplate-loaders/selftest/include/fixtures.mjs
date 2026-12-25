@@ -176,6 +176,10 @@ export function fixtures({ ids } = {}) {
         // error naming nothing actionable, permanently, until someone
         // deletes rows from the live database by hand (2026-08-18).
         //
+        // Register the markers of children before those of their parents:
+        // a collection in which a delete fails ends the presweep, so the
+        // parents that lead the next run to the row that is left stay.
+        //
         // `presweep()` deletes exactly what the registered markers match
         // and RETURNS what it removed (also logged), so an interrupted run
         // still leaves a visible trace. Only call it when every marker is
@@ -203,6 +207,7 @@ export function fixtures({ ids } = {}) {
                         removed.push(Col.collection() + "/" + id);
                     } catch (error) { failures.push(error); }
                 }
+                if (failures.length) break;
             }
             if (removed.length) ß.ntc("selftest: presweep removed " + removed.length + " stray fixture row(s) from an earlier interrupted run — " + removed.join(", "));
             if (failures.length) throw new AggregateError(failures, "Fixture presweep failed");

@@ -58,7 +58,7 @@ const KEY = {
     [A + "report"]: "report/one",
     [A + "billing"]: "billing/stored",
 };
-const required = Object.fromEntries(Object.entries(KEY).map(([module, key]) => [module, [key]]));
+const required = Object.fromEntries(Object.entries(KEY).map(([module, key]) => [module, { [key]: ["worker"] }]));
 const pass = Object.values(KEY).map((test) => ({ test, ms: 5, thread: "worker" }));
 const drive = (entries, more = {}) => recordsOf({ content: base, mode: "development", entries, required, verifiedAt: "2026-12-16T00:00:00.000Z", ...more });
 const { records } = drive(pass);
@@ -95,27 +95,80 @@ assert.deepEqual(Object.keys(scopeOf(base, gone)), [A + "invoice"], "a deleted m
 assert.deepEqual(stale(base, "production").sort(), Object.keys(KEY).sort(), "the other run mode");
 
 // Another application can register one more test of the same module.
-const more = invalid({ record: records[A + "company"], content: base, module: A + "company", mode: "development", required: ["company/one", "company/two"] });
-assert.deepEqual(more, ["no stored pass for company/two"]);
+const more = invalid({
+    record: records[A + "company"],
+    content: base,
+    module: A + "company",
+    mode: "development",
+    required: { "company/one": ["worker"], "company/two": ["worker"] },
+});
+assert.deepEqual(more, ["no stored pass for company/two on worker"]);
+// It can also have the test on fewer threads: a pass on worker is none on admin.
+const onTwo = (record) => invalid({ record, content: base, module: A + "company", mode: "development", required: { "company/one": ["admin", "worker"] } });
+assert.deepEqual(onTwo(records[A + "company"]), ["no stored pass for company/one on admin"]);
 
-// What gives no record: a failure on one of two threads, a test that did not run, a skip, an unknown mode.
-const company = (rows, options) => drive([...pass.filter((e) => e.test !== "company/one"), ...rows], options);
-const red = company([
-    { test: "company/one", thread: "worker" },
-    { test: "company/one", thread: "admin", error: "no" },
-]);
-assert.equal(red.records[A + "company"], undefined);
-assert.equal(red.failed[A + "company"], "failed: company/one");
-assert.equal(company([]).failed[A + "company"], "did not run: company/one");
-assert.equal(company([{ test: "company/one", thread: "worker", skipped: true }]).failed[A + "company"], "did not run: company/one");
+// What the outcomes of one test on its two threads make of the module. Only a skip that the test itself returned is no
+// failure, and never a pass; each other missing outcome fails the module, whatever the other thread says.
+const OUTCOMES = {
+    pass: { ms: 1 },
+    fail: { error: "no" },
+    own: { skipped: true, selfSkipped: true, reason: "real data present" },
+    reasonless: { skipped: true, selfSkipped: true },
+    blank: { skipped: true, selfSkipped: true, reason: "  " },
+    unmarked: { skipped: true, selfSkipped: "true", reason: "real data present" },
+    deadline: { skipped: true, reason: "not run: company/zero exceeded its 5ms deadline earlier in this group" },
+    orphan: { skipped: true, reason: "not run: exclusive orphan company/zero still running (timed out 1s ago)" },
+    cancelled: { skipped: true, reason: "not run: run cancelled (--cancel)" },
+    missing: null,
+};
+const two = { ...required, [A + "company"]: { "company/one": ["admin", "worker"] } };
+const others = pass.filter((e) => e.test !== "company/one");
+const verdict = (admin, worker, options) => {
+    const rows = Object.entries({ admin, worker }).flatMap(([thread, name]) => (OUTCOMES[name] ? [{ test: "company/one", thread, ...OUTCOMES[name] }] : []));
+    const set = drive([...others, ...rows], { required: two, ...options });
+    const held = ["records", "failed", "skipped"].filter((map) => Object.hasOwn(set[map], A + "company"));
+    assert.equal(held.length, 1, "a module is in one map: " + held.join(", "));
+    if (!options) assert.equal(Object.keys(set.records).length, held[0] === "records" ? pass.length : others.length, "another module keeps its record");
+    return [held[0], set[held[0]][A + "company"]];
+};
+for (const admin of Object.keys(OUTCOMES))
+    for (const worker of Object.keys(OUTCOMES)) {
+        const names = [admin, worker];
+        const [map, text] = verdict(admin, worker);
+        const expected = names.every((n) => n === "pass") ? "records" : names.every((n) => n === "pass" || n === "own") ? "skipped" : "failed";
+        assert.equal(map, expected, admin + " on admin, " + worker + " on worker: " + JSON.stringify(text));
+        if (!names.includes("fail")) continue;
+        assert.match(text, /^failed: company\/one(; did not run: |$)/, "a failure is named before any skip");
+        assert.equal(text.includes("did not run"), !names.every((n) => ["fail", "pass", "own"].includes(n)), "a failure hides no missing result: " + text);
+    }
+assert.deepEqual(verdict("pass", "pass")[1].tests, { "company/one": { result: "pass", threads: ["admin", "worker"], ms: 2 } });
+assert.deepEqual(onTwo(verdict("pass", "pass")[1]), []);
+assert.equal(verdict("own", "pass")[1], "skipped itself: company/one on admin (real data present)");
+assert.equal(verdict("fail", "missing")[1], "failed: company/one; did not run: company/one on worker");
+assert.equal(verdict("own", "missing")[1], "did not run: company/one on worker");
+assert.match(verdict("pass", "deadline")[1], /^did not run: company\/one on worker \(not run: company\/zero exceeded /);
+assert.equal(verdict("own", "own", { mode: null })[0], "failed", "an unknown mode is no skip");
 assert.deepEqual(drive(pass, { mode: null }).records, {});
-assert.deepEqual(
-    company([
-        { test: "company/one", thread: "worker", ms: 1 },
-        { test: "company/one", thread: "admin", ms: 2 },
-    ]).records[A + "company"].tests,
-    { "company/one": { result: "pass", threads: ["admin", "worker"], ms: 3 } },
-);
+
+// One key that is a plain test on one thread and a tree-wide guard on the other: each of the two needs its result.
+for (const [plain, guard] of [
+    ["admin", "worker"],
+    ["worker", "admin"],
+]) {
+    const split = { required: { [A + "company"]: { "company/one": [plain] } }, guards: { [A + "company"]: { "company/one": [guard] } } };
+    for (const [there, lost] of [
+        [plain, guard],
+        [guard, plain],
+    ])
+        assert.deepEqual(drive([{ test: "company/one", thread: there, ms: 1 }], split).failed, { [A + "company"]: "did not run: company/one on " + lost });
+    assert.deepEqual(
+        drive(
+            [plain, guard].map((thread) => ({ test: "company/one", thread, ms: 1 })),
+            split,
+        ).failed,
+        {},
+    );
+}
 
 assert.deepEqual(readRecords(JSON.stringify(drive(pass))).records, records);
 
@@ -148,5 +201,5 @@ assert.throws(() => scopeIn({ [A + "company/module.mjs"]: "this is no code\n" })
 for (const damaged of ["", "{", "[]", "null", '{"schema":"other","records":{}}', '{"schema":"module-testresults-set/v1","records":[]}'])
     assert.deepEqual(readRecords(damaged).records, {}, "damaged: " + damaged);
 for (const record of [null, {}, { ...records[A + "company"], tests: null }, { ...records[A + "company"], module: A + "invoice" }])
-    assert.equal(invalid({ record, content: base, module: A + "company", mode: "development", required: ["company/one"] }).length, 1);
+    assert.equal(invalid({ record, content: base, module: A + "company", mode: "development", required: required[A + "company"] }).length, 1);
 console.log("module-results checks passed (" + CASES.length + " changes)");

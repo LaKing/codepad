@@ -86,9 +86,9 @@ try {
     app.write(A + "company/module.mjs", app.original(A + "company/module.mjs"));
 
     // 3. A valid stored result leaves a module of the scope out. A changed core makes it invalid and starts nothing.
-    const store = (module, tests) => {
+    const store = (module, tests, threads = ["worker"]) => {
         const record = { schema: RESULTS_SCHEMA, module, ...inputsOf(moduleContent(app.root, parser), module, "development"), verifiedAt: "2026-12-16T00:00:00.000Z" };
-        record.tests = Object.fromEntries(tests.map((key) => [key, { result: "pass", threads: ["worker"], ms: 1 }]));
+        record.tests = Object.fromEntries(tests.map((key) => [key, { result: "pass", threads, ms: 1 }]));
         app.write(module + "/testresults.json", JSON.stringify(record));
     };
     const CHANGE = edit(A + "database/module.mjs");
@@ -97,7 +97,18 @@ try {
     store(A + "billing", []);
     const valid = await changed("a valid result of view", CHANGE, ["database/rows", "billing/stored"]);
     assert.deepEqual([decision(valid, "view"), decision(valid, "billing")], ["valid", "run"]);
-    assert.match(valid.json.plan.modules[A + "billing"].reasons.join(), /no stored pass for billing\/stored/);
+    assert.match(valid.json.plan.modules[A + "billing"].reasons.join(), /no stored pass for billing\/stored on worker/);
+    // shared/everywhere runs on three threads, so a pass on one of them is not enough.
+    const SHARED = edit(A + "shared/module.mjs");
+    for (const [file, text] of Object.entries(SHARED)) app.write(file, text);
+    const everywhere = ["shared/everywhere", "shared/single"];
+    store(A + "shared", everywhere);
+    const narrow = await changed("a result of shared from worker only", SHARED, everywhere);
+    assert.match(narrow.json.plan.modules[A + "shared"].reasons.join(), /no stored pass for shared\/everywhere on web, shared\/everywhere on web2, shared\/single on web$/);
+    for (const [file, text] of Object.entries(SHARED)) app.write(file, text);
+    store(A + "shared", everywhere, ["web", "web2", "worker"]);
+    assert.equal(decision(await changed("a result of shared from each thread", SHARED, []), "shared"), "valid");
+    app.remove(A + "shared/testresults.json");
     const core = { "@boilerplate/core/kernel.mjs": "export const a = 1;\n" };
     const stale = await changed("a changed core and database", { ...CHANGE, ...core }, DATABASE);
     assert.match(stale.json.plan.modules[A + "view"].reasons.join(), /the core changed/);

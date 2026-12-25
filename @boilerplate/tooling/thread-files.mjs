@@ -12,7 +12,7 @@ import path from "node:path";
 import { discoverThreads } from "../core/thread-discovery.mjs";
 import { importSpecifiers } from "./import-specifiers.mjs";
 
-const LOADED_BY_NAME = new Set(["aid", "config", "fun", "hooks", "rpc", "run", "selftest", "store"]);
+const LOADED_BY_NAME = new Set(["aid", "commands", "config", "fun", "hooks", "rpc", "run", "selftest", "store"]);
 const MODES = { development: "dev", production: "prod" };
 
 // → [{ name, names, targets, roles, mode }], one per thread and run mode (both modes carry the same name); a persona thread has one per thread it can serve.

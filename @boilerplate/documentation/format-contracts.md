@@ -29,7 +29,7 @@ The contract of a format keeps, for each dotted field path, `type`, `mandatory`,
 A program definition depends on more than its own file. Its **definition closure** holds the files that its value can come from. These edges are followed from file to file:
 
 -   the static and literal dynamic relative imports;
--   the wired `fun/`, `run/` and `store/` entries (`this.<kind>.<name>`, `ingress`, and `ß.ModuleManager.getModuleExports("<module>", "run").<name>`);
+-   the wired `fun/`, `run/`, `store/` and `commands/` entries (`this.<kind>.<name>`, `ingress`, and `ß.ModuleManager.getModuleExports("<module>", "run").<name>`);
 -   the handlers `hooks[@sfx]/<name>.*.mjs` of every literal `ß.hooks.<name>` or `this.hooks.<name>`.
 
 These files are in the closure, but the walk does not continue from them:

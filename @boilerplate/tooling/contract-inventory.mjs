@@ -1,7 +1,7 @@
 // @DOC Operation-level contract inventory of a source tree: every RPC operation, IPC event and ChannelIO channel with its sites, their closures, the transport they share and the threads that host them; also the indexes a database definition closure reads.
 //
 // contract-plan.mjs reads it for the quick-deploy rollout and its gate. A site's closure is what its wire contract
-// depends on: the file, its static relative imports, the fun/run/store entries it reaches through module wiring,
+// depends on: the file, its static relative imports, the fun/run/store/commands entries it reaches through module wiring,
 // its module's entry files (they supply this.<member>), and the ß.<name>.mjs publishers of the globals it reads,
 // each followed transitively. What no rule reaches (hooks, dynamic imports, packages, run-time reads) is not
 // guessed: contract-plan.mjs reports a changed file outside every closure as unattributed and counts the sites on
@@ -21,7 +21,7 @@ const COLLECTION = /-(general|loaders|modules)$/;
 const EXCLUDED = /^(selftest(@.*)?|harness|tooling|scripts|browser-scenarios)$/;
 const SOURCE = /\.(mjs|js|vue)$/;
 const ENTRY = /^module(@[^.]+)?\.mjs$/;
-const WIRED_DIR = /^(fun|run|store)(@.*)?$/;
+const WIRED_DIR = /^(fun|run|store|commands)(@.*)?$/;
 // What carries every contract of a kind: envelope, serialization and error semantics.
 export const TRANSPORT = {
     rpc: ["@boilerplate-loaders/rpc/"],

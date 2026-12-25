@@ -25,7 +25,11 @@ Injected via provide/inject. Returns:
 - **createCopyMenuItem(text?)** - Generates a "Copy" menu item for selected text
 - **addCopyToItems(items)** - Prepends a copy item to existing menu items
 
-A closed menu gives the focus back to the element that had it before, after the entry's `onClick` has ended. An element that got the focus meanwhile (a field the user clicked, a dialog the entry opened) keeps it.
+### Focus after closing
+
+Only the latest menu opening can restore focus. This rule applies to right-clicks and `showContextMenu`. If another menu opens during `onClick` or `onSubmit`, the earlier action finishes without moving focus or clearing the newer menu's focus target.
+
+The menu restores focus after the action ends. The target is the element that had focus before the menu opened. If that element belonged to a previous menu, the new menu inherits its target. A field or dialog that receives focus during the action keeps it.
 
 ## Menu Items Format
 
@@ -67,6 +71,10 @@ Optional fields:
 
 These fields are additive — entries without them render exactly as before.
 
+## Renderer
+
+The plugin is installed in every frontend build, but the menu shows only where a root component renders `ContextMenuComponent`. The usual way is to render every export of `@/application-components.mjs`, as the admin's `Index.vue` does. On a page without a mounted renderer the global handler does nothing and the browser's native menu opens, so native copy and paste stay available there. The browser scenario `native-menu-fallback` checks both cases.
+
 ## Opting Out: `data-own-contextmenu`
 
 The plugin listens for `contextmenu` on the whole `document` and opens its own menu
@@ -106,6 +114,7 @@ between light, dark, cobalt, and other installed themes.
 - `vue/main-compounds/components/ContextMenuComponent.vue` - Menu renderer
 - `vue/main-compounds/plugins/ContextMenuPlugin.mjs` - Global right-click handler and shared state
 - `vue/main-compounds/plugins/menuPosition.mjs` - Viewport clamping used by every opening path
+- `vue/main-compounds/plugins/menuFocus.mjs` - Which opening gives the focus back, and to which element
 - `vue/main-compounds/plugins/ownContextMenu.mjs` - The `data-own-contextmenu` opt-out check
 
 The global ContextMenu wrapper uses script setup to register its imported component.

@@ -158,6 +158,7 @@ expect "--tests: the first failure is printed once, exit 1, and counted" bash -c
 drive col/alpha
 expect "a filter run counts and reports a colour-prefixed first failure" bash -c 'grep -q "^modules tier: 1 passed, 1 failed" <<< "$1"' _ "$out"
 expect "a filter run records the first failure for the next drive" grep -qxP 'worker\talpha/broken' "$inst/runtime/modules-tier/selftest-failed.tsv"
+expect "a filter run keeps the failure of a module that it does not select, without --first for it" bash -c 'grep -qxP "admin\tbeta/admin-two" "$1" && ! grep -q -- "--first=beta/" "$2"' _ "$inst/runtime/modules-tier/selftest-failed.tsv" "$calls"
 drive --tests
 expect "--tests without a key is refused before any thread is asked" bash -c '[ '"$rc"' -eq 2 ] && ! [ -s "$1" ]' _ "$calls"
 drive --tests alpha/one --all

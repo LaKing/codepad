@@ -23,8 +23,9 @@ export default function translateString(lang, data) {
     var r = "";
     // iterate through the chunks
     for (var i = 0; i < ca.length; i++) {
-        // if this chunk starts with a LANGUAGE_PREFIX, it is considered to be a language specific chunk
-        if (ca[i].charAt(0) === LANGUAGE_PREFIX) {
+        // Only chunks after a CHUNK_SEPARATOR (i > 0) can be language-specific markers;
+        // plain text starting with "&" (e.g. HTML entities like "&#246;sszeg") is chunk 0.
+        if (i > 0 && ca[i].charAt(0) === LANGUAGE_PREFIX) {
             // check if need to keep it, other
             if (ca[i].substring(0, LANGUAGE_PREFIX.length + lang.length + 1) === LANGUAGE_PREFIX + lang + " ")
                 r += ca[i].substring(LANGUAGE_PREFIX.length + lang.length + 1, ca[i].length - 1);

@@ -159,8 +159,8 @@ watch(
 
 // A terminal pane returning to view needs no re-sync: it was laid out the whole time (see the
 // pane-hidden class), so its content, cursor and scroll offset are exactly where they were. The
-// `active` prop is what the component reacts to — it reports the geometry it measured while it
-// was in the background, if the splitter moved meanwhile.
+// `active` prop is what the component reacts to — it withdraws its geometry when the pane goes to
+// the background and reports it, as measured then, when the pane returns.
 
 // --- Tab decoration: label, colour, order ---------------------------------------------------
 // All three are server-owned session state (store@servers/TerminalSessions.mjs) so every

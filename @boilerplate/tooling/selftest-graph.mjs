@@ -138,7 +138,7 @@ export function buildCodeGraph({ root, parser, registry = null, cacheFile = null
             const target = normalizeImportTarget(rel, spec, inv.files);
             if (target) link(rel, target, "import");
         }
-        // 2. Module wiring (`this.fun/run/store`, `this.ingress(ß.module.M).fun/run/store`, `getModuleContext/Exports`).
+        // 2. Module wiring (`this.fun/run/store/commands`, `this.ingress(ß.module.M).fun/run/store/commands`, `getModuleContext/Exports`).
         for (const w of found.wiring ?? []) {
             const targets = inv.index.wired.get(w.module + "\0" + w.kind + "\0" + w.name) ?? [];
             for (const target of targets) link(rel, target, "wiring:" + w.module + "." + w.kind + "." + w.name);

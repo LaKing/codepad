@@ -177,7 +177,8 @@ function installInputs(directory) {
 }
 function stampFor(lockFile, source) {
     const inputs = source === "install" ? installInputs(path.dirname(lockFile)) : undefined;
-    return { lockSha256: sha256(lockFile), inputs, node: process.version, nodeMajor: runningMajor(), npm: npmVersion(), installedAt: new Date().toISOString(), lockFile, source };
+    const host = process.platform === "darwin" ? { platform: process.platform, arch: process.arch } : {};
+    return { ...host, lockSha256: sha256(lockFile), inputs, node: process.version, nodeMajor: runningMajor(), npm: npmVersion(), installedAt: new Date().toISOString(), lockFile, source };
 }
 function writeStamp(directory, lockFile, source) { fs.mkdirSync(path.join(directory, "node_modules"), { recursive: true }); writeJson(path.join(directory, "node_modules", STAMP), stampFor(lockFile, source)); }
 
@@ -426,6 +427,8 @@ export async function capture(root, target) {
 // The deploy replaces the receipt only after install and verify. Older install
 // stamps record only the lock, so the active receipt also proves the other inputs.
 export function previousInstall(root) {
+    // Native development has no deployed release receipt. Only a complete, matching local install stamp qualifies.
+    if (process.platform === "darwin") return { npm: npmVersion(), localDarwin: true };
     const files = readJson(path.join(root, "runtime/releases/current-receipt.json"), null)?.files;
     return files && { files, npm: npmVersion() };
 }
@@ -435,6 +438,11 @@ function canReuse(root, target, cwd, scripts, previous) {
     const stamp = readJson(path.join(cwd, "node_modules", STAMP), null);
     if (stamp?.source !== "install" || stamp.node !== process.version || stamp.npm !== previous.npm) return false;
     if (stamp.lockFile !== path.join(target.directory, "package-lock.json") || fs.existsSync(path.join(cwd, ".npmrc"))) return false;
+    if (process.platform === "darwin" && previous.localDarwin) {
+        if (stamp.platform !== "darwin" || stamp.arch !== process.arch || !stamp.inputs) return false;
+        for (const [name, hash] of Object.entries(installInputs(target.directory))) if (stamp.inputs[name] !== hash) return false;
+        return verify(root, target).ok && !reviewedUseFailures(scripts, cwd);
+    }
     if (previous.files[path.relative(root, stamp.lockFile)]?.sha256 !== stamp.lockSha256) return false;
     for (const [name, hash] of Object.entries(installInputs(target.directory))) {
         const entry = previous.files[path.relative(root, path.join(target.directory, name))];
@@ -461,11 +469,21 @@ export async function install(root, target, previous) {
             fs.copyFileSync(path.join(target.directory, "package.json"), path.join(cwd, "package.json"));
             fs.copyFileSync(lockFile, path.join(cwd, "package-lock.json"));
         }
-        if (canReuse(root, target, cwd, scripts, previous)) return { ok: true, target: target.name, reused: true };
+        if (canReuse(root, target, cwd, scripts, previous)) {
+            if (process.platform === "darwin") {
+                const { installNativePackages } = await import("../platform/darwin-packages.mjs");
+                await installNativePackages(root, cwd, readJson(lockFile, {}), npm);
+            }
+            return { ok: true, target: target.name, reused: true };
+        }
         const result = await npm(["ci", "--engine-strict", "--omit=dev", "--ignore-scripts", "--no-audit", "--fund=false"], cwd);
         if (!result.ok) return { ok: false, target: target.name, reason: "npm ci failed: " + result.stderr.trim().split("\n").slice(-4).join(" | ") };
         const problems = inventoryProblems(readJson(lockFile, {}), cwd);
         if (problems.length) return { ok: false, target: target.name, reason: "installed tree does not match the lock: " + problems.slice(0, 5).join("; ") };
+        if (process.platform === "darwin") {
+            const { installNativePackages } = await import("../platform/darwin-packages.mjs");
+            await installNativePackages(root, cwd, readJson(lockFile, {}), npm);
+        }
         const unprepared = await runReviewedScripts(scripts, cwd);
         if (unprepared) return { ok: false, target: target.name, reason: unprepared };
         writeStamp(cwd, lockFile, "install");

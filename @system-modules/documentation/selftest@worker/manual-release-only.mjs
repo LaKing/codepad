@@ -57,8 +57,9 @@ async function hooksNeverExtract(directory) {
     const lang = langs[0];
     const route = routes.get("/manual-" + lang + ".html");
 
+    const port = ß.PUBLIC_PORT === 443 ? "" : ":" + ß.PUBLIC_PORT;
     const anonymous = await call(route, false);
-    assert(anonymous.status === 307 && anonymous.redirect === `https://login.${ß.HOSTNAME}`, "an anonymous request must be redirected to login");
+    assert(anonymous.status === 307 && anonymous.redirect === `https://login.${ß.HOSTNAME}${port}`, "an anonymous request must be redirected to login");
 
     // Nothing stored: 404 with one plain line, no link, no search hits.
     const missing = await call(route, true);
@@ -76,7 +77,7 @@ async function hooksNeverExtract(directory) {
     const served = await call(route, true);
     assert(served.status === 200 && served.type === "text/html" && served.body === html, "the stored manual must be served, got " + served.status);
     const link = await manualNavigation.call(context, { user_id: "manual-release-only", lang });
-    assert(link.manual?.link === "https://" + ß.HOSTNAME + "/manual-" + lang + ".html", "the navigation link must appear with a stored manual");
+    assert(link.manual?.link === "https://" + ß.HOSTNAME + port + "/manual-" + lang + ".html", "the navigation link must appear with a stored manual");
     const hits = await manualSearch.call(context, { searchterm: "" });
     const items = hits.manual?.items || [];
     assert(

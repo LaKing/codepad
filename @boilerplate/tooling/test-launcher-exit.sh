@@ -55,7 +55,7 @@ bp_launcher_finish "$waited" "$sibling $failing" "$registry" 1 2>> "$log"
 expect "launcher status" "$BP_LAUNCHER_STATUS" "$code"
 bp_alive "$sibling" && alive=yes || alive=no
 expect "the sibling was stopped" "$alive" no
-expect "the sibling got exactly one TERM" "$(cat "$registry/term.$sibling" 2> /dev/null | wc -l)" 1
+expect "the sibling got exactly one TERM" "$(cat "$registry/term.$sibling" 2> /dev/null | wc -l | tr -d ' ')" 1
 grep -q SIGKILL "$log" && killed=yes || killed=no
 expect "no KILL for a cooperative sibling" "$killed" no
 expect "MongoDB stopped after the masters" "$mongodb_calls" 1

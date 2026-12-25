@@ -74,7 +74,7 @@ export function loaderFileSuffix(loader, file) {
 
 // The loaders whose directory loader filters files by suffix (fileSuffixApplies). rpc is not one:
 // it registers a remote stub per file name on every thread whose rpc directory applies.
-export const FILE_FILTERED_LOADERS = new Set(["fun", "run", "store", "hooks", "config", "selftest", "aid"]);
+export const FILE_FILTERED_LOADERS = new Set(["fun", "run", "store", "hooks", "config", "selftest", "aid", "commands"]);
 
 export const FRONTEND_DIR = /^(vue(@.+)?|.+\.vue)$/;
 const buildOf = (definition) => definition?.roles?.servers?.build;

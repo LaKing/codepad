@@ -1,0 +1,142 @@
+{
+  "schema": "module-testresults/v1",
+  "module": "@fastify-modules/socketio",
+  "content": "sha256:caeb6d0d627d36a3a091de61802dc3455c503676f2c114c4ef8574cb412ae634",
+  "codeChecksum": "sha256:e2fb569f8f1b6968da56d40b2888ed60ecfc1ba72d302b20a4a5d6700020c481",
+  "testsChecksum": "sha256:f27c3cbf34070957c5dcfff3f2ffd28b0ead9d8bde8f33179f9e96fa375559ca",
+  "coreChecksum": "sha256:1c3e19d5e0970cffe615bfd4ab60a4fa1ea932bcd7a24f3eab7a5587d589e78b",
+  "dependencies": {
+    "@fastify-modules/fastify": "sha256:ccccd2768bcca861902da4f6bc4871d5541154e0bcbd5575bbe599d5fa01b535",
+    "@fastify-modules/index": "sha256:d475ff8af77877d9543d40b4e1e20dc29fe3db596ba420b5e1eec453751d1f85",
+    "@fastify-modules/session": "sha256:74edc2bfdc11f4f45efb8bb370cefa59225688e6c31cf2d18624d209bb901130"
+  },
+  "testDependencies": {},
+  "mode": "development",
+  "tests": {
+    "socketio/http-session-contract": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3
+    },
+    "socketio/notice-single-delivery": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 65
+    },
+    "socketio/resolve-target-client-scope": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 71
+    },
+    "socketio/session-binding-socket-gate": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 1317
+    },
+    "socketio/session-revocation": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 31
+    },
+    "socketio/session-watch": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 131
+    },
+    "socketio/shutdown-close": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 274
+    },
+    "socketio/shutdown-gate": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 181
+    },
+    "socketio/sid-hook-opt-out": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 1
+    },
+    "socketio/sid-log-context-bounded": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 77
+    }
+  },
+  "verifiedAt": "2026-12-22T22:55:19.817Z"
+}

@@ -4,7 +4,7 @@ import { reactive } from "vue";
 import ContextMenuComponent from "../components/ContextMenuComponent.vue";
 import { openMenuAt } from "./menuPosition.mjs";
 import { standsAside } from "./ownContextMenu.mjs";
-import { givesFocusBack } from "./menuFocus.mjs";
+import { createMenuFocus } from "./menuFocus.mjs";
 
 // App (re)mount reinstalls this plugin (reconnect creates a fresh app). The document listeners
 // below close over that app's reactive state/WeakMap, so without removing the previous pair each
@@ -18,6 +18,8 @@ export default {
     install(app) {
         const state = reactive({
             show: false,
+            // Mounted ContextMenuComponent instances; the component counts itself.
+            hosts: 0,
             x: 0,
             y: 0,
             // _anchorX/Y preserve the original click coordinates so the
@@ -31,19 +33,15 @@ export default {
 
         const elementMenus = new WeakMap();
 
-        let activeElementBeforeMenu = null;
+        const menuFocus = createMenuFocus({ page: document, insideMenu: isInsideContextMenu });
 
         app.provide("contextMenuState", state);
         app.provide("contextMenuRegistry", elementMenus);
-        app.provide("restoreMenuFocus", () => {
-            const before = activeElementBeforeMenu;
-            activeElementBeforeMenu = null;
-            if (givesFocusBack({ before, active: document.activeElement, body: document.body, insideMenu: isInsideContextMenu })) before.focus();
-        });
+        app.provide("contextMenuFocus", menuFocus);
         // Programmatic opening (useContextMenu().showContextMenu): the same viewport clamping and
         // focus restore as a right-click opened by the handler below.
         app.provide("openContextMenu", (x, y, items) => {
-            activeElementBeforeMenu = document.activeElement;
+            menuFocus.opened(menuFocus.holder());
             openMenuAt(state, x, y, items);
         });
         app.config.globalProperties.$contextMenuRegistry = elementMenus;
@@ -131,8 +129,11 @@ export default {
             // A component that owns its right-click menu ([data-own-contextmenu]) or a code
             // editor: stand aside before anything else (see ownContextMenu.mjs).
             if (standsAside(e)) return;
+            // The plugin is installed in every build, but a root component can omit the menu's renderer.
+            // Without a renderer the browser's native menu must stay, or right-click does nothing.
+            if (state.hosts === 0) return;
             e.preventDefault();
-            activeElementBeforeMenu = document.activeElement;
+            const focusHolder = menuFocus.holder();
             state._anchorX = e.clientX;
             state._anchorY = e.clientY;
             state.x = e.clientX;
@@ -191,6 +192,7 @@ export default {
                                   menuFunction.toString().includes('Promise');
                     
                     if (isAsync) {
+                        menuFocus.opened(focusHolder);
                         state.loading = true;
                         state.items = [...items, { label: 'Loading...', onClick: () => {} }];
                         state.show = true;
@@ -213,6 +215,7 @@ export default {
                 items.push({ label: "Refresh", onClick: () => window.location.reload() });
             }
 
+            menuFocus.opened(focusHolder);
             openMenuAt(state, state._anchorX, state._anchorY, items);
         };
 

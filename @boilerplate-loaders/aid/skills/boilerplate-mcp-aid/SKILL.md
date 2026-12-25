@@ -8,10 +8,13 @@ description: Author AI/MCP tools (aid/ directory files) in Boilerplate v4 — ex
 ## Execution environment
 
 Edit source and run offline checks in the authoring container. Do not start the
-framework, applications, MongoDB, builder, tester or MCP here. Deploy the change
-within the authorized task, then run live CLI, restarts, selftests and browser
-checks on the selected devstage/production host via SSH or deployment tooling.
-A local mount is not remote execution. Report unavailable live verification;
+framework, applications, MongoDB, builder, tester or MCP here. In interactive
+work, run live CLI, restarts, selftests and browser checks on your own instance
+on the development Mac (`@boilerplate/platform/darwin/README.md`). Use devstage
+only if the check needs Linux or that deployment, or if the user asks for it.
+Use production only on the operator's instruction. In a Devpanel run, follow the
+run contract. A local mount is not remote execution. If the Mac is unavailable,
+report it; do not switch to devstage on your own;
 do not repair local service registration or boot a local fallback.
 See `@boilerplate/documentation/deployment-environments.md`.
 
@@ -47,7 +50,8 @@ This file is workflow; those docs win on conflict.
 
 - Assistants check only `category` against the consumer's scope list; a
   consumer with no scope and no aids whitelist sees ALL tools. Fox and Duma
-  hardcode `["basic", "data-read", "data-write", "custom"]`.
+  default to `["basic", "data-read", "data-write", "custom"]`; Duma adds
+  `display`.
 - MCP intersects the tool's `scope` ∪ `category` with the session's
   permissions (`*` sees everything; local sessions use
   `mcp-local-access.json` defaults).

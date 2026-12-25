@@ -1,4 +1,4 @@
-// @DOC Namespace-map line for a fun/run/store/rpc file: its callable forms (own module and cross-module), named exports and scope.
+// @DOC Namespace-map line for a fun/run/store/commands/rpc file: its callable forms (own module and cross-module), named exports and scope.
 // Pure helpers for run/generateNamespaceMap.mjs, imported by selftest@worker/namespace-map-callable-forms.mjs too.
 //
 // Decision: the per-module loader roots ß.fun/ß.run/ß.store/ß.rpc are closed (no per-module buckets), so a map

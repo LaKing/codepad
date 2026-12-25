@@ -11,14 +11,15 @@
 ## root-only change, a module without selftests) is one passed entry saying so; the tree-wide guards still run.
 ## Per thread: a thread whose runner lists the "filters" feature (ß.selftest.features, read over eval) gets ONE
 ## request for every filter, with --skip-heavy (heavy tests are reported SKIP with their reason; the full suite
-## runs them), --first=<key> for each test the previous drive failed (their modules start first), and
+## runs them), --first=<key> for each of its tests with an unresolved failure (their modules start first), and
 ## --progress=<file>: each result is printed as `<thread>: PASS|FAIL|SKIP <key> (<ms>ms)` the moment it is known.
 ## Inside the thread the runner's own scheduler runs modules side by side under its exclusivity rules
 ## (@boilerplate-loaders/selftest/include/schedule.mjs). A filter or --tests drive asks the threads one after
 ## another, so no test runs on two threads at once. An older thread (no features) gets one
 ## plain request per filter, as before. No --everywhere: this loop already reaches the representative thread of
 ## a `once` test, and --everywhere on every thread ran each such test once per role member.
-## Threads that failed in the previous drive (runtime/modules-tier/selftest-failed.tsv) are asked first.
+## runtime/modules-tier/selftest-failed.tsv names each failure until its test passes, also across drives that do not
+## select that module. Threads with an unresolved failure of a module of this drive are asked first.
 ## Tree-wide guards: in filter mode a thread listing the "tree-wide" feature also gets --tree-wide, so every
 ## `treeWide` test that is neither heavy nor ownDriveOnly runs in every module drive, root-only ones included; a thread without it is not asked
 ## when no filter is left (it would run everything). The summary names the guards run outside the filters with their
@@ -70,6 +71,9 @@
 ## A module of the filters whose stored result is valid for this instance's tree is left out, each of its tests is
 ## one SKIP entry with `reused`, and the tree-wide guards still run. What the drive proved is printed before the report as
 ## `== <path>/module.testresults` and one JSON line, or null when nothing could be compared. Only the caller stores it.
+## A module with a test that skipped itself (ß.selftest.skip) is not in that line: not failed, and without a record. The
+## summary says `no stored result for <module>: skipped itself: …`. Such a skip resolves no failure in selftest-failed.tsv, so no drive
+## reuses an older result of the module before it passes.
 ## Named tests: `stage-module-selftest.sh <instance> <starter> --tests <key> [<key>...]` (devpanel's rerun of a
 ## full-suite failure alone). Each key is a test key as reported (<module>/<name>) and is sent as given, with the
 ## runner's exact-match prefix (`=<key>`, @boilerplate-loaders/selftest/include/select.mjs), never reduced to a
@@ -147,19 +151,23 @@ do
 done
 [ -z "$results" ] || request+=("--results=$results" "--basis=$work/basis")
 for k in "${names[@]}"; do request+=("--key==$k" "--name=$k"); done
+## The failures of the other modules stay in the file, but order nothing here.
+first=$work/first
+touch "$first"
 if [ "$mode" = filter ] && [ -s "$failed_state" ]
 then
-    while IFS=$'\t' read -r _ test; do request+=("--first=$test"); done < "$failed_state"
+    for f in "${filters[@]}"; do grep -P "\t\Q$(basename "$f")/\E" "$failed_state" >> "$first" || true; done
 fi
+while IFS=$'\t' read -r _ test; do request+=("--first=$test"); done < "$first"
 threads=()
 for cli_path in "$instance"/runtime/processes/cli/"$starter".*
 do
     [ -x "$cli_path" ] || [ -L "$cli_path" ] || continue
     threads+=("${cli_path##*/}")
 done
-## Threads named in the previous drive's failures first, the rest in their usual order.
+## Threads named in those failures first, the rest in their usual order.
 ordered=()
-for t in "${threads[@]}"; do if [ "$mode" = filter ] && [ -s "$failed_state" ] && cut -f1 "$failed_state" | grep -qx "${t##*.}"; then ordered+=("$t"); fi; done
+for t in "${threads[@]}"; do if cut -f1 "$first" | grep -qx "${t##*.}"; then ordered+=("$t"); fi; done
 for t in "${threads[@]}"; do if ! printf '%s\n' "${ordered[@]}" | grep -qx "$t"; then ordered+=("$t"); fi; done
 for t in "${ordered[@]}"; do request+=("--thread=$t"); done
 
@@ -191,7 +199,7 @@ echo "$scope: $(grep -cP '\tPASS ' "$all" || true) passed, $(grep -cP '\tFAIL ' 
 ## did not run and why (a reported, not enforced, known-red offline gate is such a skip: tester@dev/offline-gates).
 ## A skip never sets the exit status.
 grep -P '\tSKIP ' "$all" | cut -f2- | sort -u || true
-"$NODE_BIN" "$TOOLING/stage-selftest-report.mjs" "$all" "$failed_state" --summary="$work/guards" --basis="$work/basis" --records="$work/records" "${filters[@]}" > "$work/report.json"
+"$NODE_BIN" "$TOOLING/stage-selftest-report.mjs" "$all" "$failed_state" --root="$instance" --summary="$work/guards" --basis="$work/basis" --records="$work/records" "${filters[@]}" > "$work/report.json"
 cat "$work/guards"
 if [ -n "$results" ]
 then

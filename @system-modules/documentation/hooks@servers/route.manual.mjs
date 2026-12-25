@@ -11,7 +11,7 @@ export default async function ({ fastify }) {
         const file = manualFile(this.manualDirectory, lang);
         fastify.get("/manual-" + lang + ".html", async (request, reply) => {
             // Internal manual — logged-in users only (the actual guard on public threads).
-            if (!request.session?.user_id) return reply.code(307).redirect(`https://login.${ß.HOSTNAME}`);
+            if (!request.session?.user_id) return reply.code(307).redirect(`https://login.${ß.HOSTNAME}${ß.PUBLIC_PORT_SUFFIX}`);
             // Only a regular file is a stored manual. A missing path, a directory, a symlink loop or any stat or read failure
             // (the file replaced between the stat and the read included) answers the same plain 404, never a 500.
             const missing = () => reply.code(404).type("text/plain").send("No manual is stored here: the manual is built by a full production release.");

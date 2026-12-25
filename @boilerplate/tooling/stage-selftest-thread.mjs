@@ -91,13 +91,17 @@ export function createThread(ctx, cliName) {
     }
 
     // The keys a filter drive would run here for their modules, or null when the list did not arrive. A tree-wide guard is
-    // left out: every drive holds it. One that runs only in its own module's drive is a test of that module like the others.
+    // not among them, because every drive holds it: `thread.guards` names those apart. One that runs only in its own module's drive is a test of that module like the others.
     async function plan() {
         if (!["list", "skip-heavy"].every((f) => thread.features.includes(f))) return null;
         const reply = await call(["selftest", "--list", "--skip-heavy"]);
         if (!reply.complete || reply.code !== 0) return null;
-        const lines = reply.out.split("\n").filter((l) => /^RUN \S/.test(l));
-        return lines.filter((l) => !l.endsWith(" (tree-wide)")).map((l) => l.split(" ")[1]);
+        const listed = reply.out.split("\n").filter((l) => /^(RUN|SKIP) \S/.test(l));
+        thread.held = listed.map((l) => l.split(" ")[1]); // the tests that a filter drive leaves out included
+        const lines = listed.filter((l) => l.startsWith("RUN "));
+        const isGuard = (l) => l.endsWith(" (tree-wide)");
+        thread.guards = lines.filter(isGuard).map((l) => l.split(" ")[1]);
+        return lines.filter((l) => !isGuard(l)).map((l) => l.split(" ")[1]);
     }
 
     // Null when no test body runs here, else what does. A runner without running() and inFlight() cannot say: there

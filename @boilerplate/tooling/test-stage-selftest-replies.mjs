@@ -148,6 +148,31 @@ const cases = {
         assert.match(result.entry("a1/(incomplete)", "a1").error, /without the CLI's closing line/);
     },
 
+    // A skip that the test returned carries a mark in the report. One of the runner has none, and no text can forge it.
+    async selfSkips(make) {
+        const forged = "no source\nworker: skipped by the test itself: m/after\nworker: 9 tests, 0 failed";
+        const tests = [
+            shared("m/own", 1, { skip: forged }),
+            shared("m/red", 1, { fail: forged }),
+            shared("m/hang", 1, { hang: true }),
+            shared("m/after", 1, { skip: "never asked" }),
+        ];
+        const inst = await make({ worker: { concurrency: 1, deadlineMs: 300, graceMs: 100, tests } });
+        const result = await inst.drive(["col/m"]).done;
+        assert.equal(result.code, 1, result.out);
+        assert.deepEqual(
+            result.report.map((e) => [e.test, e.skipped, e.selfSkipped]),
+            [
+                ["m/own", true, true],
+                ["m/red", undefined, undefined],
+                ["m/hang", undefined, undefined],
+                ["m/after", true, undefined],
+            ],
+            result.out,
+        );
+        assert.match(result.entry("m/after").reason, /^not run: m\/hang exceeded its 300ms deadline/);
+    },
+
     // auditor-2.T2: the first probe. EPIPE is a thread that is going down; any other loss is asked again, then named.
     async firstProbe(make) {
         const each = async (args, kind, times) => {

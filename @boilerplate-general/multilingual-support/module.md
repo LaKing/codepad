@@ -4,7 +4,7 @@ Resolves inline multilingual strings of the form `¤¤&en English text ¤¤&hu M
 
 ## Contracts
 
-Marker grammar (`ß.translateString(lang, data)`): the string is split on `¤¤`; a chunk starting with `&` is emitted only when it begins with exactly `&<lang> ` (prefix, language code, one space), with that prefix and the chunk's final character stripped. Chunks not starting with `&` pass through verbatim for every language, so untagged text can surround tagged sections. No validation — callers go through `ß.translate`/`ß.translator` for that.
+Marker grammar (`ß.translateString(lang, data)`): the string is split on `¤¤`; any chunk after a separator (`i > 0`) starting with `&` is emitted only when it begins with exactly `&<lang> ` (prefix, language code, one space), with that prefix and the chunk's final character stripped. Chunk `0` and chunks not starting with `&` pass through verbatim for every language, so plain text starting with `&` (such as HTML entities) and untagged text surrounding tagged sections stay intact. No validation — callers go through `ß.translate`/`ß.translator` for that.
 
 Language resolution (`ß.getLang(arg)`): a string arg is taken as the language code itself; an object is probed in order `arg.lang` → `arg.session.lang` → `arg.handshake.session.lang` (socket.io); a function arg is called and its return value used; anything else yields `ß.DEFAULT_LANG` (`"en"`).
 

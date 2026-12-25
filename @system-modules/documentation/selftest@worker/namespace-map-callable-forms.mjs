@@ -1,10 +1,10 @@
-// @DOC Regression: the namespace map prints fun/run/store/rpc entries in their callable forms (own module + cross-module) with named exports and scope, never as a closed ß.<kind>.<module>.<name>.
+// @DOC Regression: the namespace map prints fun/run/store/commands/rpc entries in their callable forms (own module + cross-module) with named exports and scope, never as a closed ß.<kind>.<module>.<name>.
 import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { loaderLine, moduleRef, namedExports } from "../include/loaderEntry.mjs";
 
-const CLOSED = /ß\.(fun|run|store|rpc)\.[\w$-]/;
+const CLOSED = /ß\.(fun|run|store|commands|rpc)\.[\w$-]/;
 // The ß.devlog line as @system-modules/tester@dev/selftest@worker/no-shipped-devlog.mjs reads it; change both together.
 const DEVLOG_LINE = /^- `ß\.devlog` — ([^\s—]+) —/m;
 // The file column of any map line: the first " — " segment that is a path. Exports and scope hold no slash-only token.
@@ -54,13 +54,13 @@ export default async function () {
     assert.doesNotMatch(legend, CLOSED, "the legend names no closed ß.<kind>.<name>");
     for (const h of lines.filter((l) => l.startsWith("## "))) assert.doesNotMatch(h, CLOSED, "heading names a closed root: " + h);
 
-    // Name columns of the four callable sections: both forms, built from the module and item in the file path.
+    // Name columns of the five callable sections: both forms, built from the module and item in the file path.
     const framework = await frameworkPrefixes();
     let kind = null;
     let checked = 0;
     let applicationClosed = 0;
     for (const line of lines.slice(firstHeading)) {
-        if (line.startsWith("## ")) kind = (line.match(/\(`(fun|run|store|rpc)\/`/) || [])[1] ?? null;
+        if (line.startsWith("## ")) kind = (line.match(/\(`(fun|run|store|commands|rpc)\/`/) || [])[1] ?? null;
         if (!line.startsWith("- ")) continue;
         const file = line.match(FILE_COLUMN);
         if (kind) {
@@ -79,7 +79,7 @@ export default async function () {
         if (framework.has(file[1].split("/")[0])) assert.fail("framework @DOC text names a closed ß.<kind>.<name>: " + line);
         applicationClosed++;
     }
-    assert.ok(checked > 0, "the map holds no fun/run/store/rpc entry at all");
+    assert.ok(checked > 0, "the map holds no fun/run/store/commands/rpc entry at all");
 
     const find = (needle) => lines.find((l) => l.startsWith("- " + needle));
     assert.ok(find("`this.run.generateNamespaceMap` · `this.ingress(ß.module.documentation).run.generateNamespaceMap`"), "the module's own entry");
@@ -87,8 +87,11 @@ export default async function () {
     assert.ok(store && store.includes(" — exports: `get`, `increment`, `set` — "), "store exports: " + store);
     const scoped = find("`this.run.ensureDatabases` · `this.ingress(ß.module.databases).run.ensureDatabases` (worker)");
     assert.ok(scoped && scoped.includes(" — exports: `isBootSyncInProgress` — "), "scope and exports: " + scoped);
+    const command = find('`this.commands.probeBatch` · `this.ingress(ß.module["tester@dev"]).commands.probeBatch`');
+    assert.ok(command?.includes("/commands/probeBatch.mjs"), "the reference command's entry: " + command);
+    assert.equal(command.includes("exports:"), false, "a command's exports are not shown as callable: " + command);
     assert.match(md, DEVLOG_LINE, "the ß.devlog global line no-shipped-devlog resolves");
 
-    this.log("namespace-map: " + checked + " fun/run/store/rpc lines in callable form, e.g.\n" + store + "\n" + scoped);
+    this.log("namespace-map: " + checked + " fun/run/store/commands/rpc lines in callable form, e.g.\n" + store + "\n" + scoped);
     if (applicationClosed) this.ntc("namespace-map: " + applicationClosed + " application @DOC description(s) still name a closed ß.<kind>.<name>");
 }

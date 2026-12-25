@@ -5,7 +5,7 @@
 // @boilerplate/documentation/incremental-selftests.md. No checksum is transitive: a module names its direct dependencies
 // and their code checksums are compared one by one.
 //
-// Usage: node @boilerplate/tooling/module-content.mjs [<root>]    prints { core, modules: { "<collection>/<module>": { code, tests, dependencies, testDependencies } } }
+// Usage: node @boilerplate/tooling/module-content.mjs [<root>]    prints { core, ambiguous: [<module name>], modules: { "<collection>/<module>": { code, tests, dependencies, testDependencies } } }
 // Exit: 0 printed, 1 a file that cannot be read or parsed (a missing edge would keep a stale result valid).
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractFromAst } from "../../@system-modules/namespace-scan/include/astSites.mjs";
-import { buildFactoryMap, buildModuleMap, isTestFile } from "../../@system-modules/namespace-scan/include/moduleTree.mjs";
+import { buildFactoryMap, buildModuleMap, COLLECTION_RE, isTestFile } from "../../@system-modules/namespace-scan/include/moduleTree.mjs";
 import { loadParser } from "./import-specifiers.mjs";
 import { IGNORED_ANY, isDotFile } from "./selftest-paths.mjs";
 
@@ -77,6 +77,14 @@ function targets(file, parser, factories, names) {
     return [...sites.ingress, ...sites.kernel].map((s) => s.target).concat(sites.factories.map((s) => factories.get(s.factory)));
 }
 
+// The names that more than one collection has. buildModuleMap keeps one module of each name, so its answer hides the other one.
+function sharedNames(root) {
+    const directories = (dir) => fs.readdirSync(dir).filter((name) => fs.statSync(path.join(dir, name), { throwIfNoEntry: false })?.isDirectory());
+    const collections = directories(root).filter((name) => COLLECTION_RE.test(name));
+    const names = collections.flatMap((collection) => directories(path.join(root, collection)));
+    return [...new Set(names.filter((name, i) => names.indexOf(name) !== i))].sort();
+}
+
 export function moduleContent(root, parser = loadParser()) {
     const modules = buildModuleMap([root]);
     const factories = buildFactoryMap(modules);
@@ -103,7 +111,7 @@ export function moduleContent(root, parser = loadParser()) {
             testDependencies: [...reached.tests].filter((m) => !reached.code.has(m)).sort(),
         };
     }
-    return { core: coreChecksum(root), modules: out };
+    return { core: coreChecksum(root), ambiguous: sharedNames(root), modules: out };
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {

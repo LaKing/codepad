@@ -115,7 +115,7 @@ export function reaches(scope, rel, index) {
     const dir = (segs[2] ?? "").split("@")[0];
     if (scope === "any") return true;
     if (scope === "hooks") return segs.length === 4 && dir === "hooks";
-    if (scope === "module") return (segs.length === 3 && /^module(@[^.]+)?\.mjs$/.test(segs[2])) || (segs.length === 4 && /^(fun|run|store)$/.test(dir));
+    if (scope === "module") return (segs.length === 3 && /^module(@[^.]+)?\.mjs$/.test(segs[2])) || (segs.length === 4 && /^(fun|run|store|commands)$/.test(dir));
     if (scope.startsWith("wired:")) return segs.length === 4 && dir + "/" + segs[3].split(".")[0].split("@")[0] === scope.slice(6);
     if (scope === "global") return (segs.length === 3 && /^ß\./.test(segs[2])) || [...index.assigners.values()].some((files) => files.includes(rel));
     return scope.startsWith("dir:") && segs.length >= 4 && dir === scope.slice(4);

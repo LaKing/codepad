@@ -1,5 +1,5 @@
 // @DOC Store managing persistent terminal sessions - tracks PTY processes with connected socket viewers
-// Exports: create, attach, detach, write, reportGeometry, destroy, disconnect, list, get, getOrCreate, setTitle, setLabel, setColor, reorder, RESIZE_SETTLE_MS
+// Exports: create, attach, detach, write, reportGeometry, withdrawGeometry, destroy, disconnect, list, get, getOrCreate, setTitle, setLabel, setColor, reorder, RESIZE_SETTLE_MS, NUDGE_MS
 
 import pty from "node-pty";
 import os from "node:os";
@@ -12,7 +12,7 @@ import validGeometry, { negotiate } from "../fun/geometry.mjs";
 import { createScreen } from "./TerminalScreen.mjs";
 
 // Map: sessionId -> { pty, screen, outputBuffer, viewers: Map<sid, timestamp>, viewerGeometry: Map<sid, {cols, rows}>,
-//                     settling, lastReply, version, cwd, shell, exitCode, cols, rows, title, label, color, order }
+//                     settling, wrote, left, nudge, lastReply, version, cwd, shell, exitCode, cols, rows, title, label, color, order }
 const Sessions = new Map();
 
 // The raw tail kept for the mirror log only. A re-attaching viewer gets the screen snapshot instead
@@ -144,6 +144,44 @@ function applyNegotiated(sessionId, session) {
     settling?.resolve({ success: true, cols: session.cols, rows: session.rows });
 }
 
+// A program that was busy while the height shrank and came back wakes up to the size it already knew, draws
+// nothing, and the rows the shrink cut off stay blank. So on such a return the PTY gets one row less for NUDGE_MS
+// and then the real height: whenever the program wakes up in that time, it sees a real change, and then another.
+// Output does not end the wait: a busy program can write without having looked at its size.
+// Only the PTY is ever short; the session, the screen copy and every viewer are at the real size throughout.
+export const NUDGE_MS = 2000;
+const MAX_SIZES = 100;
+
+// `session.left`: the sizes the program wrote at, so may know -> the lowest height since. An entry starts over
+// only when a nudge at that size has run its full time (restoreHeight), not when another size cuts it short.
+function remember(session, size, low) {
+    session.left.delete(size); // to the end: the oldest goes first
+    session.left.set(size, low);
+    if (session.left.size > MAX_SIZES) session.left.delete(session.left.keys().next().value);
+}
+
+function noteWritten(session) {
+    if (!session.wrote) return;
+    session.wrote = false;
+    const size = session.cols + "x" + (session.nudge ? session.rows - 1 : session.rows); // the PTY's size
+    remember(session, size, session.left.get(size) ?? Infinity);
+}
+
+function restoreHeight(sessionId, session) {
+    if (Sessions.get(sessionId) !== session || session.exitCode !== null) return;
+    try {
+        session.pty.resize(session.cols, session.rows);
+    } catch (e) {
+        // The same race as in negotiateNow. The PTY is still one row short, and the state still says so.
+        ß.debug(`Terminal ${sessionId} resize failed: ${e.message}`);
+        return;
+    }
+
+    noteWritten(session); // before the nudge ends
+    session.nudge = null;
+    remember(session, session.cols + "x" + session.rows, Infinity);
+}
+
 function negotiateNow(sessionId, session) {
     if (session.exitCode !== null) return;
 
@@ -151,13 +189,20 @@ function negotiateNow(sessionId, session) {
     if (!negotiated) return; // nobody is reporting a size — keep the one we have
     if (negotiated.cols === session.cols && negotiated.rows === session.rows) return;
 
+    // Something was lower than `rows` when this is true, so one row less is at least 1.
+    const nudge = session.left.get(negotiated.cols + "x" + negotiated.rows) < negotiated.rows;
     try {
-        session.pty.resize(negotiated.cols, negotiated.rows);
+        session.pty.resize(negotiated.cols, nudge ? negotiated.rows - 1 : negotiated.rows);
     } catch (e) {
         // The pty can exit between the guard above and this call; that is a race, not a defect.
         ß.debug(`Terminal ${sessionId} resize failed: ${e.message}`);
         return;
     }
+
+    noteWritten(session); // before the size and the nudge change
+    for (const [size, low] of session.left) session.left.set(size, Math.min(low, negotiated.rows));
+    clearTimeout(session.nudge);
+    session.nudge = nudge ? setTimeout(restoreHeight, NUDGE_MS, sessionId, session) : null;
 
     session.cols = negotiated.cols;
     session.rows = negotiated.rows;
@@ -327,6 +372,11 @@ export function create({ sessionId, cwd, shell, cols, rows }) {
         viewerGeometry: new Map(),
         // The coalescing window of reportGeometry, or null: { timer, promise, resolve }.
         settling: null,
+        // Shrink and return (see NUDGE_MS): output since the last resize; the sizes the program wrote at;
+        // the timer that gives the PTY its real height back, or null.
+        wrote: false,
+        left: new Map(),
+        nudge: null,
         // The last accepted query reply that named its query: { version, index } (see write).
         lastReply: null,
         cwd: workingDir,
@@ -361,6 +411,7 @@ export function create({ sessionId, cwd, shell, cols, rows }) {
     // Buffer output and broadcast to connected viewers
     ptyProcess.onData((data) => {
         session.screen.write(data);
+        session.wrote = true;
         session.outputBuffer += data;
         session.version++;
 
@@ -384,6 +435,7 @@ export function create({ sessionId, cwd, shell, cols, rows }) {
     ptyProcess.onExit(({ exitCode, signal }) => {
         session.exitCode = exitCode;
         session.exitSignal = signal;
+        clearTimeout(session.nudge);
 
         // Notify all viewers
         for (const sid of session.viewers.keys()) {
@@ -436,8 +488,8 @@ function snapshot(sessionId, session) {
 export function getOrCreate({ sessionId, cwd, shell, cols, rows, sid }) {
     // Validate BEFORE deciding anything, so an invalid attach can neither spawn a PTY nor mutate an
     // existing session's viewer set. Omitted geometry is legal: on a spawn it selects the documented
-    // default, on an existing session it leaves that session's geometry exactly as it is (which is
-    // what a pane attaching while its tab is inactive does — it has no measurement to offer).
+    // default, on an existing session the viewer does not count in the negotiation (which is what a
+    // pane attaching while nobody can see it does — it has no measurement to offer).
     const geometry = ingestGeometry(cols, rows);
     if (geometry.error) return { error: geometry.error };
 
@@ -461,6 +513,8 @@ export function getOrCreate({ sessionId, cwd, shell, cols, rows, sid }) {
     // A measured attach is this viewer's first geometry report, and re-negotiates the session.
     if (!geometry.absent) {
         session.viewerGeometry.set(sid, { cols: geometry.cols, rows: geometry.rows });
+        applyNegotiated(sessionId, session);
+    } else if (session.viewerGeometry.delete(sid)) {
         applyNegotiated(sessionId, session);
     }
 
@@ -628,7 +682,20 @@ export function reportGeometry(sessionId, sid, cols, rows) {
     if (geometry.absent) return { error: "cols and rows are required" };
 
     session.viewerGeometry.set(sid, { cols: geometry.cols, rows: geometry.rows });
+    return settle(sessionId, session);
+}
 
+// Nobody looks at this viewer now: it stays attached for output but no longer counts in the negotiation,
+// until its next report. Answers like reportGeometry; withdrawing twice is not an error.
+export function withdrawGeometry(sessionId, sid) {
+    const session = Sessions.get(sessionId);
+    if (!session) return { error: "Session not found" };
+    if (!session.viewers.has(sid)) return { error: "Not attached to this session" };
+    if (!session.viewerGeometry.delete(sid)) return { success: true, cols: session.cols, rows: session.rows };
+    return settle(sessionId, session);
+}
+
+function settle(sessionId, session) {
     if (!session.settling) {
         let resolve;
         const promise = new Promise((r) => { resolve = r; });
@@ -662,6 +729,7 @@ export function destroy(sessionId) {
     }
 
     Sessions.delete(sessionId);
+    clearTimeout(session.nudge);
     session.screen.dispose();
 
     // Cancel any pending mirror write and remove mirror file

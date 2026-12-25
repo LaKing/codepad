@@ -4,6 +4,8 @@
 
 Multithreaded, modular Node.js framework using Fastify and Vue 3 with Vuetify.
 
+For installation, see the [Linux guide](platform/linux/README.md) or the [macOS guide](platform/darwin/README.md). The [verification record](platform/darwin/verification.md) covers both hosts.
+
 ## Framework Philosophy
 
 Modular design for maintainability and structural stability. Each module should be as self-containing as possible. Modules are building blocks with their own scope, npm packages, and node_modules. They should be replaceable and removable if not needed.
@@ -216,6 +218,7 @@ Each module can contain:
 | `hooks/` | Hook implementations |
 | `rpc/` | RPC endpoints |
 | `aid/` | AI/MCP tool definitions |
+| `commands/` | Validated, previewable commands, one registry entry for UI channels, Fox leaves and command aids |
 | `config/` | Configuration file definitions |
 | `documents/` | Seed wrappers, processed by the document loader |
 | `selftest/` | Regression tests; thread/role directory targeting applies |
@@ -245,7 +248,7 @@ Always use `this.ingress(ß.module.X)` to pull in functionality from other modul
 
 ### The Module Context (`this`)
 
-Every loaded function in a module — `module.mjs`, and every file under `run/`, `fun/`, `store/`, `hooks/`, `rpc/`, `aid/`, `*.channel/`, `selftest/`, the database `collection/` functions, and the field/format templates — is invoked with the **module context** as `this`. The module context is the single object that represents the module at runtime. It carries:
+Every loaded function in a module — `module.mjs`, and every file under `run/`, `fun/`, `store/`, `hooks/`, `rpc/`, `aid/`, `commands/`, `*.channel/`, `selftest/`, the database `collection/` functions, and the field/format templates — is invoked with the **module context** as `this`. The module context is the single object that represents the module at runtime. It carries:
 
 -   the module's identity (`this.repository`, `this.collection`, `this.module`, `this.file`),
 -   its loggers (`this.log`/`this.err`/`this.notice`, origin-stamped per file),
@@ -351,6 +354,7 @@ Each module rule, and whether something fails on a violation. **[checked: …]**
 | A module calling a service factory imposes it | § the pyramid, § ingress, impose and import | **[checked: offline gate (framework) `check-service-factory-imposes.mjs`, shrink-only allow-list, empty; Modularity 18]** |
 | An application's modules call and impose only factories a loaded module defines | § Developer Tooling | **[checked: offline gate (tree) `check-factory-closure.mjs`]** — over the composed application, its own modules included |
 | Raw `ß.db` and the MongoDB driver only in allow-listed modules; a restricted namespace named only by its owner | `@database-modules/db/module.md` (Restricted namespaces) | **[checked: offline gate (framework) `check-raw-driver-access.mjs`, shrink-only allow-list]** — accident-grade: computed names and reflection are invisible |
+| Every UI channel handler and Fox action has an assistant path (a declared command or an `@parity` aid/crud route) or a declared `ui-only` / `fox-only` exception | `@boilerplate/tooling/documentation.md` (check-aid-parity.mjs) | **[checked: offline gate (framework) `check-aid-parity.mjs`, shrink-only allow-list]** — accident-grade: a `channel/` directory, a registration inside `include/` and reflection are invisible |
 | Every document read decision asks the read gate `Collection.readScope`; nothing else evaluates the Read/Reference scope | `@database-modules/documentation.md` (Permission Enforcement) | **[checked: offline gate (framework) `check-read-scope.mjs`, no framework allow-list]** — accident-grade: a scope method handed on by reference and reflection are invisible |
 | No optional dependencies: no branch on whether another module or a factory is present, no conditional impose | § Developer Tooling | **[checked: offline gate (framework) `check-optional-dependencies.mjs`, shrink-only allow-list]** |
 | `this.impose(v)` with `v` undefined stops the boot of the thread | § ingress, impose and import | **[checked: runtime exit 107]** |
@@ -1046,6 +1050,7 @@ Core path/instance authorities: core/instance.mjs, core/aid-release-profile.mjs,
 Current standalone tooling inventory:
 
 -   `tooling/authorize-key.sh`
+-   `tooling/check-aid-parity.mjs` (with `check-aid-parity.allow.txt`, `aid-parity-sites.mjs` and `test-aid-parity.mjs`)
 -   `tooling/check-doc-coverage.mjs`
 -   `tooling/check-factory-closure.mjs`
 -   `tooling/check-fun-purity.mjs`
@@ -1054,7 +1059,7 @@ Current standalone tooling inventory:
 -   `tooling/check-include-imports.mjs` (with `check-include-imports.allow.txt` and `computed-specifiers.mjs`)
 -   `tooling/check-mjs-syntax.mjs` (with `source-exclusions.mjs`, shared with `eslint.config.mjs`)
 -   `tooling/check-module-dirs.mjs` (with `check-module-dirs.allow.txt`, `module-dirs-allow.mjs`, `framework-collections.txt`)
--   `tooling/application-allow-lists.mjs` (an application's `<gate>.allow.txt` for the six ratcheted gates)
+-   `tooling/application-allow-lists.mjs` (an application's `<gate>.allow.txt` for the seven ratcheted gates)
 -   `tooling/check-module-entrypoint-lines.mjs`
 -   `tooling/check-module-md-headings.mjs` (with `check-module-md-headings.allow.txt`)
 -   `tooling/check-module-names.mjs`

@@ -9,7 +9,7 @@ export default async function ({ lang }) {
     if (!hasManual(this.manualDirectory, lang)) return {};
     const manual = {
         //flag: "group",
-        link: "https://" + ß.HOSTNAME + "/manual-" + lang + ".html",
+        link: "https://" + ß.HOSTNAME + ß.PUBLIC_PORT_SUFFIX + "/manual-" + lang + ".html",
         title: "¤¤&en Manual ¤¤&hu Kézikönyv ¤¤",
         icon: "mdi-lifebuoy",
         target: "_blank",

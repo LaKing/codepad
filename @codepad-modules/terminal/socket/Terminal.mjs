@@ -1,5 +1,5 @@
 // @DOC Socket handler for terminal sessions - manages PTY creation, input/output, geometry reports
-// Events: attach, detach, write, resize, destroy, setTitle, setLabel, setColor, reorder, list; handles disconnect cleanup
+// Events: attach, detach, write, resize, withdraw, destroy, setTitle, setLabel, setColor, reorder, list; handles disconnect cleanup
 // Client geometry (attach + resize) is relayed unvalidated to the store's single ingress, which refuses it or negotiates it
 
 export default async function ({ _id, sid, lang }) {
@@ -14,7 +14,7 @@ export default async function ({ _id, sid, lang }) {
 
     // --- Server-side workspace authorization (audit 2026-07-02 #005 / #035) ---
     // Every op is keyed by a client-supplied sessionId of the form "<workspace>:term:<N>".
-    // A socket may only touch sessions of the workspace it is currently bound to
+    // Except for detaching itself (see `detach`), a socket may only touch sessions of the workspace it is currently bound to
     // (socket.data.workspace, set + existence-checked by the workspaces `select`/`add` ops on
     // this same shared socket.io connection). This mirrors how toolbar/workspaces authorize and
     // makes the previously client-ONLY prefix filter (BottomPanel.vue) authoritative on the
@@ -76,10 +76,12 @@ export default async function ({ _id, sid, lang }) {
                 return result;
             },
 
-            // Detach from session (keeps it running in background)
+            // Detach from session (keeps it running in background). The one op without workspace
+            // authorization: a pane unmounts after its socket was bound to the next workspace, and a refused
+            // detach left a viewer that held the session's size down. It removes only the caller's own viewer
+            // and answers the same whether or not there was one.
             detach: async ({ sessionId }) => {
-                const denied = authorize(sessionId);
-                if (denied) return denied;
+                if (!sessionId) return error("sessionId is required");
                 TerminalSessions.detach(sessionId, sid);
                 return { success: true };
             },
@@ -103,6 +105,15 @@ export default async function ({ _id, sid, lang }) {
                 const denied = authorize(sessionId);
                 if (denied) return denied;
                 const result = await TerminalSessions.reportGeometry(sessionId, sid, cols, rows);
+                if (result.error) return error(result.error);
+                return result;
+            },
+
+            // Nobody can see this viewer now: it keeps getting output but stops counting in the negotiation.
+            withdraw: async ({ sessionId }) => {
+                const denied = authorize(sessionId);
+                if (denied) return denied;
+                const result = await TerminalSessions.withdrawGeometry(sessionId, sid);
                 if (result.error) return error(result.error);
                 return result;
             },

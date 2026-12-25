@@ -7,12 +7,6 @@ then
 	exit 1; # issue #003: fatal guard must exit non-zero
 fi
 
-if [ "$(whoami)" != "codepad" ]; 
-then 
-	echo "Only user codepad should run this file"
-	exit 1; # issue #003: fatal guard must exit non-zero
-fi
-
 ## One owner and one immutable log directory for this complete application start.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/runtime.sh" || exit 1
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/core/shutdown-timing.sh" || exit 1
@@ -25,6 +19,7 @@ then
     echo "Boilerplate starter Error: bash $BASH_VERSION is too old; the launcher needs bash 5.1 or newer" >&2
     exit 1
 fi
+bp_host_prepare || exit 1
 bp_runtime_paths "$PWD" || exit 1
 mkdir -p "$RUNTIME_PROCESSES" || exit 1
 exec 8> "$RUNTIME_PROCESSES/application.lock"
@@ -158,7 +153,7 @@ rm -fr "$RUNTIME_PROCESSES/cli/"*
 
 mkdir -p "$RUNTIME_PROCESSES/sockets"
 rm -fr "$RUNTIME_PROCESSES/sockets/"*.sock
-chown -R codepad:codepad "$RUNTIME_PROCESSES/sockets"
+bp_host_socket_owner "$RUNTIME_PROCESSES/sockets" || exit 1
 chmod 755 "$RUNTIME_PROCESSES/sockets"
 
 options="--preserve-symlinks --preserve-symlinks-main --trace-warnings"
@@ -260,6 +255,7 @@ do
 	if setsid $NODE_BIN $options --diagnostic-dir="$BP_RUN_LOG/diagnostics/$mjs" --experimental-vm-modules "$PWD/$mjs" $ARGS &
 	then
         pids+="$! "
+        bp_host_track_master "$!" || { echo "Could not identify $mjs master" >&2; exit 1; }
     else
 		echo "$mjs exit";
     fi

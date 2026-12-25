@@ -23,7 +23,7 @@ export default async function ({ fastify }) {
 
     fastify.get("/changelog.txt", async (request, reply) => {
         // Internal changelog — logged-in users only (the actual guard on public threads).
-        if (!request.session?.user_id) return reply.code(307).redirect(`https://login.${ß.HOSTNAME}`);
+        if (!request.session?.user_id) return reply.code(307).redirect(`https://login.${ß.HOSTNAME}${ß.PUBLIC_PORT_SUFFIX}`);
         let content;
         try {
             content = await changelog();

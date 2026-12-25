@@ -26,6 +26,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import "@xterm/xterm/css/xterm.css";
 import { resizeInOrder } from "./resizeInOrder.mjs";
 import { detachViewer } from "./detachViewer.mjs";
+import { createGeometryReporter } from "./geometryReporter.mjs";
 import { resolveTerminalLink } from "./terminalLink.mjs";
 
 import { Socket } from "@/socketio-client/Client.mjs";
@@ -38,10 +39,9 @@ const props = defineProps({
     title: { type: String, default: null },
     showHeader: { type: Boolean, default: true },
     // Whether this pane is the one the user is looking at. Inactive panes stay fully laid out
-    // (BottomPanel hides them with visibility, not display), so they keep measuring correctly —
-    // but they never REPORT, which is what keeps a tab switch or a background splitter drag from
-    // pushing a geometry the user cannot see. The measurement is re-reported when the pane
-    // becomes active again.
+    // (BottomPanel hides them with visibility, not display), but their geometry is WITHDRAWN: a size
+    // nobody looks at must not hold the session down for the viewers who do. It is reported again
+    // when the pane becomes active.
     active: { type: Boolean, default: true },
 });
 
@@ -73,13 +73,11 @@ let attachedVersion = -1;
 // counts the replies that chunk has produced so far, so (version, index) names one query.
 const parsingVersions = [];
 let replyIndex = 0;
-// Geometry reporting state. `attached` gates reporting until the session answered (a report the
-// server has no viewer record for is discarded anyway); `lastReported` is what THIS viewer last
-// told the server it can display, so an unchanged measurement — the tab-switch case — emits
-// nothing at all. It is deliberately not the session's geometry: the server may negotiate us down
-// to a smaller peer, and that must not make us re-report our own unchanged capacity forever.
+// True once the session answered our attach.
 let attached = false;
-let lastReported = null;
+// The pane can be unmounted before its delayed attach, or before the attach is answered.
+let attachTimeout = null;
+let unmounted = false;
 let resizeTimeout = null;
 
 // The geometry bounds, mirrored BY HAND from fun/geometry.mjs — this file runs in the browser and
@@ -116,15 +114,16 @@ const terminalTheme = {
     brightWhite: "#ffffff",
 };
 
-// What this pane can display, or null when there is nothing meaningful to report.
+// What this pane can display; null when nobody can see it (inactive, hidden document, collapsed);
+// undefined when there is no usable measurement right now. A visible window without focus still counts.
 //
 // Collapse is decided by the CONTAINER's box, never by the proposal: proposeDimensions() clamps a
 // zero-height parent up to rows:1, so a fully collapsed splitter and a legitimate one-row pane
 // produce the identical proposal. Measuring the box first separates them — a collapsed pane
-// reports nothing (the last good geometry stands until it is re-expanded) while a one-row pane
-// reports rows:1 and really gets a one-row PTY.
+// withdraws while a one-row pane reports rows:1 and really gets a one-row PTY.
 function measure() {
-    if (!terminal || !fitAddon || !terminalContainer.value) return null;
+    if (!props.active || document.visibilityState === "hidden") return null;
+    if (!terminal || !fitAddon || !terminalContainer.value) return undefined;
 
     const box = terminalContainer.value.getBoundingClientRect();
     if (box.width < 1 || box.height < 1) return null; // genuinely collapsed / not laid out
@@ -132,31 +131,27 @@ function measure() {
     // undefined when xterm has not measured its cell size yet; NaN cols/rows for a display:none
     // parent (parseInt("auto")) — neither is a size, and the integer test below rejects both.
     const proposed = fitAddon.proposeDimensions();
-    if (!proposed) return null;
+    if (!proposed) return undefined;
 
     const { cols, rows } = proposed;
-    if (!Number.isInteger(cols) || !Number.isInteger(rows)) return null;
-    if (cols < MIN_COLS || cols > MAX_COLS || rows < MIN_ROWS || rows > MAX_ROWS) return null;
+    if (!Number.isInteger(cols) || !Number.isInteger(rows)) return undefined;
+    if (cols < MIN_COLS || cols > MAX_COLS || rows < MIN_ROWS || rows > MAX_ROWS) return undefined;
 
     return { cols, rows };
 }
 
-// Tell the server what we can display. This is the ONLY place the client emits geometry, and it
-// never resizes xterm itself — the size comes back as a `resized` broadcast once the server has
-// negotiated it across every viewer.
-function reportGeometry() {
-    if (!attached || !props.active) return;
-
-    const measured = measure();
-    if (!measured) return;
-    if (lastReported && lastReported.cols === measured.cols && lastReported.rows === measured.rows) return;
-
-    lastReported = measured;
-    $socket.emit("resize", { sessionId: props.sessionId, cols: measured.cols, rows: measured.rows });
-}
+// Tell the server what we can display, or that nobody can see us, until it accepts it. Apart from the
+// attach this is the ONLY place the client emits geometry, and it never resizes xterm itself — the size
+// comes back as a `resized` broadcast once the server has negotiated it across every viewer.
+const reporter = createGeometryReporter({
+    measure,
+    send: (size, answer) => $socket.emit(size ? "resize" : "withdraw", { sessionId: props.sessionId, ...size }, answer),
+});
+const reportGeometry = () => reporter.sync();
 
 async function initTerminal() {
     await connection();
+    if (unmounted) return;
 
     // Create xterm.js instance
     terminal = new Terminal({
@@ -195,12 +190,11 @@ async function initTerminal() {
 
     // One macrotask so the container is laid out and xterm has measured its cell size; only then
     // is there a real measurement to send.
-    setTimeout(() => {
-        // Geometry is offered ONLY by an active pane. That measurement is what sizes a
+    attachTimeout = setTimeout(() => {
+        // Geometry is offered ONLY by a pane somebody can see. That measurement is what sizes a
         // newly-spawned PTY; omitting it lets an existing session keep the geometry it has (and a
         // brand-new one take the server's documented 80x24 default until this tab is activated).
-        const initial = props.active ? measure() : null;
-        if (initial) lastReported = initial;
+        const initial = measure();
 
         // Attach to session (creates if doesn't exist)
         $socket.emit(
@@ -212,6 +206,7 @@ async function initTerminal() {
                 ...(initial ? { cols: initial.cols, rows: initial.rows } : {}),
             },
             (response) => {
+                if (unmounted) return;
                 if (response.error) {
                     terminal.write(`\r\n\x1b[31mError: ${response.error}\x1b[0m\r\n`);
                     // Tell the parent too: the server has no session, so no broadcast will ever
@@ -252,8 +247,8 @@ async function initTerminal() {
                 emit("attached", response);
 
                 // The container can have been resized during the attach round-trip; reports were
-                // gated until now. Deduplicated against `lastReported`, so normally a no-op.
-                reportGeometry();
+                // gated until now. Deduplicated, so normally a no-op.
+                if (!exited.value) reporter.attached(initial);
             }
         );
     }, 50);
@@ -299,6 +294,7 @@ async function initTerminal() {
         if (sessionId === props.sessionId) {
             exited.value = true;
             exitCode.value = code;
+            reporter.stop();
             if (terminal) {
                 terminal.write(`\r\n\x1b[33m[Process exited with code ${code}${signal ? `, signal ${signal}` : ""}]\x1b[0m\r\n`);
             }
@@ -325,6 +321,7 @@ async function initTerminal() {
     // Handle session destroyed
     destroyedHandler = ({ sessionId }) => {
         if (sessionId === props.sessionId && terminal) {
+            reporter.stop();
             terminal.write(`\r\n\x1b[31m[Session destroyed]\x1b[0m\r\n`);
             emit("destroy");
         }
@@ -381,6 +378,8 @@ async function initTerminal() {
         resizeTimeout = setTimeout(reportGeometry, 50);
     });
     resizeObserver.observe(terminalContainer.value);
+    // A hidden document (background tab, minimised window) gets no observer calls, so ask for it here.
+    document.addEventListener("visibilitychange", reportGeometry);
 }
 
 // Selection and copy must work without modifier keys, whatever the program in the terminal does.
@@ -504,15 +503,12 @@ function focus() {
     }
 }
 
-// Becoming visible is not a re-sync any more: an inactive pane keeps its layout, so nothing about
-// it desynced while it was hidden and a tab switch must change nothing the user can see. The one
-// thing that CAN have happened is a splitter drag while this tab was in the background, whose
-// report was suppressed — send it now.
+// An inactive pane keeps its layout, so becoming visible needs no re-sync of content, cursor or scroll
+// offset. Only its geometry changes hands: withdrawn when the pane goes to the background, reported
+// again (as measured now) when it returns.
 watch(
     () => props.active,
-    (isActive) => {
-        if (isActive) reportGeometry();
-    },
+    () => reportGeometry(),
 );
 
 // Expose methods to parent
@@ -529,6 +525,11 @@ onUnmounted(() => {
     if (resizedHandler) $socket.off("resized", resizedHandler);
     if (destroyedHandler) $socket.off("destroyed", destroyedHandler);
     if (titleChangedHandler) $socket.off("titleChanged", titleChangedHandler);
+
+    unmounted = true;
+    if (attachTimeout) clearTimeout(attachTimeout);
+    reporter.stop();
+    document.removeEventListener("visibilitychange", reportGeometry);
 
     // Detach from session (keeps it running) — not after a disconnect: a deferred detach would go out
     // under the reconnected sid and remove the replacement pane's viewer (vue/detachViewer.mjs).

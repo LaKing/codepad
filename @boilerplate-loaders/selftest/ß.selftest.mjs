@@ -106,8 +106,9 @@ async function settle(key, t, started, { deadlineMs, orphan }, record) {
         // only trace of which test ate the budget.
         if (ms > 10000) ß.ntc("selftest: slow test " + key + " took " + ms + "ms");
         // Only a successfully returned marker skips; thrown errors, including finally/cleanup
-        // failures, always retain the ordinary failure path.
-        if (skips.has(result)) return { test: key, skipped: true, reason: result.reason, ms };
+        // failures, always retain the ordinary failure path. `selfSkipped` tells this skip from the runner's own ones (a
+        // deadline, an orphan, a cancellation, the selection): a reader trusts the mark, not the text of the reason.
+        if (skips.has(result)) return { test: key, skipped: true, selfSkipped: true, reason: result.reason, ms };
         if (notes.has(result)) return { test: key, pass: true, note: result.note, ms };
         return { test: key, pass: true, ms };
     } catch (e) {

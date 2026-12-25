@@ -35,7 +35,9 @@ function referenceOf({ selections, selection }) {
 export function formalContract(doc) {
     if (opaque(doc)) return { "*": doc };
     const fields = {};
-    for (const df of doc?.["pattern:" + doc?.pattern]?.datafields ?? []) {
+    const datafields = doc?.["pattern:" + doc?.pattern]?.datafields;
+    if (opaque(datafields)) return { "*": datafields };
+    for (const df of Array.isArray(datafields) ? datafields : []) {
         if (opaque(df) || typeof df?.fieldname !== "string") return { "*": opaque(df) ? df : { $opaque: "a datafield without a literal fieldname" } };
         const block = df["fieldtype:" + df.fieldtype] ?? {};
         const p = block.parameters ?? {};

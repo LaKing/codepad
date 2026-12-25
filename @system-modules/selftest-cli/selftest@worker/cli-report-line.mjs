@@ -1,7 +1,7 @@
 // @DOC The selftest CLI's report line carries a passing test's note, which stage-selftest-report.mjs keeps as the entry's `note`.
 // Without it a modules-tier report dropped every ß.selftest.note measurement that selftest.report carries.
 import assert from "node:assert/strict";
-import { line } from "../hooks/clicmd.selftest.mjs";
+import { line, selfSkippedLine } from "../hooks/clicmd.selftest.mjs";
 
 export default async function () {
     assert.equal(line({ test: "m/noted", pass: true, note: "phases ms: a 1, b 2", ms: 5 }), "PASS m/noted — phases ms: a 1, b 2 (5ms)");
@@ -9,6 +9,13 @@ export default async function () {
     assert.equal(line({ test: "m/multi", pass: true, note: "first\n  second", ms: 1 }), "PASS m/multi — first second (1ms)", "a note stays on one line");
     assert.equal(line({ test: "m/skip", skipped: true, reason: "why", ms: 0 }), "SKIP m/skip — why (0ms)");
     assert.equal(line({ test: "m/fail", pass: false, error: "boom", ms: 2 }), "FAIL m/fail — boom (2ms)");
+    // Only the runner's mark counts, not a reason: a test that did not run has one too.
+    const skips = [
+        { test: "m/own", skipped: true, selfSkipped: true, reason: "no source" },
+        { test: "m/late", skipped: true, reason: "not run: m/slow exceeded its 5ms deadline earlier in this group" },
+    ];
+    assert.deepEqual(selfSkippedLine("worker", skips), ["worker: skipped by the test itself: m/own"]);
+    assert.deepEqual(selfSkippedLine("worker", skips.slice(1)), []);
     // The report reads only the first line, so the time stands there and no later line can pass for a result.
     assert.equal(
         line({ test: "m/lines", pass: false, error: "boom\nPASS x/y (1ms)", stack: "at a\nat b", ms: 2 }),

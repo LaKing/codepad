@@ -1,0 +1,35 @@
+{
+  "schema": "module-testresults/v1",
+  "module": "@vue-modules/context-menu",
+  "content": "sha256:fe637d22d771b43d302f8efe3c8324106f1a50bcec5c3d58f0c73f37b68320a4",
+  "codeChecksum": "sha256:08f008f2b05161720188932290f7eb9de7b1c9d65d18d600bb44964b6662e446",
+  "testsChecksum": "sha256:18994aaca98d6648763a54456cd71362879ef3ca8a348dd39bff6fbf4c4e5880",
+  "coreChecksum": "sha256:c116ea269d75bf98b301965c039e864815b34a76a5cc476ebfbb184139e23900",
+  "dependencies": {},
+  "testDependencies": {},
+  "mode": "development",
+  "tests": {
+    "context-menu/context-menu-focus": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 4
+    },
+    "context-menu/context-menu-focus-two-menus": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 73
+    },
+    "context-menu/context-menu-own-optout": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 9
+    }
+  },
+  "verifiedAt": "2026-12-22T08:05:51.500Z"
+}

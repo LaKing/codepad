@@ -6,7 +6,7 @@
 // Each open edge carries the scope of files it can reach (format-sources.mjs reaches()): "any", "global" (a ß.<name>
 // publisher or assigner), "hooks" (a hook handler), "module" (an entry or wired file), "dir:<name>" (a module
 // directory of that name) or "wired:<kind>/<name>" (that wired entry in any module). Rules: @boilerplate/documentation/format-contracts.md.
-const WIRED = new Set(["fun", "run", "store"]);
+const WIRED = new Set(["fun", "run", "store", "commands"]);
 const FOLDER_LOADERS = new Set(["loadModulesFolderFunctions", "loadFolderFunctions"]);
 const LOOKUPS = new Set(["getModuleExports", "getModuleContext"]);
 export const WRITES = new Set([

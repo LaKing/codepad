@@ -5,6 +5,8 @@
 // proof with real accounts is @system-modules/mcp-principal/selftest@mcp/aid-authorization-oauth@dev.mjs.
 import assert from "node:assert/strict";
 
+export const serial = "Checks every live aid registration and must not see temporary probes installed by concurrent selftests.";
+
 const DEV_ADMIN = ["developer", "database-administration"];
 const EXPECTED = {
     "system-aid.date-and-time": "authenticated",
@@ -15,6 +17,7 @@ const EXPECTED = {
     "document-drafts.document-draft": "authenticated",
     "fox-actions.fox-action": "authenticated",
     "mcp-server.ping": "authenticated",
+    "tester@dev.command-probe": "authenticated",
     "system-aid.system-log": DEV_ADMIN,
     "document-seeder.database-seed-read": DEV_ADMIN,
     "datamemory.sensor-data": DEV_ADMIN,

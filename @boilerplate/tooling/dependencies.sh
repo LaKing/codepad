@@ -29,4 +29,8 @@ then
     exit 1
 fi
 export NODE_BIN="$NODE"
+if [[ $(uname -s) == Darwin ]]; then
+    source "$ROOT/@boilerplate/platform/host.sh"
+    bp_host_prepare
+fi
 exec "$NODE" "$ROOT/@boilerplate/tooling/dependencies.mjs" "$@"
