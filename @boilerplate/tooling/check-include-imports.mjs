@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @DOC Boot-free check that no file imports another module's include/ (Modularity 02), against a shrink-only allow-list of known violations.
+// @gate-scope tree: an application's modules follow the same rule, so offline-gates.mjs --framework runs this on the root, application included.
 //
 // The rule (@boilerplate/documentation.md § Includes): any file of a module may import its own
 // include/ by any path; a file of another module may not. A target is in an include/ when a

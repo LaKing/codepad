@@ -205,11 +205,9 @@ then
     runuser -u codepad -- "${guard_node:-/usr/bin/node}" "$backup_guard" "$project_dir" \
         || remote_fail "database-backup release guard refused; fix the cause above (module.md, Rollout) and redeploy"
 fi
-# The newest complete cold backup, which the new one shares unchanged files with (below). Pitfall: the lookup fails
-# when the last runtime/releases/backup-*/complete match is no regular file, so a host without any complete backup
-# (an application's first release included) cannot take a full release. Refused here, while the predecessor serves.
-previous_backup=$(for marker in runtime/releases/backup-*/complete; do [[ -f $marker ]] && printf '%s\t%s\n' "$(stat -c %Y "$marker")" "$project_dir/$(dirname "$marker")"; done | sort -rn -k1,1 | head -n 1 | cut -f2-) \
-    || remote_fail "no complete cold backup: the last match of $project_dir/runtime/releases/backup-*/complete is no regular file, or nothing matches; the candidate is uploaded, the service was not stopped"
+# The newest complete cold backup, which the new one shares unchanged files with (below). A host without one (the
+# application's first release with this script) gets a full copy.
+previous_backup=$(for marker in runtime/releases/backup-*/complete; do if [[ -f $marker ]]; then printf '%s\t%s\n' "$(stat -c %Y "$marker")" "$project_dir/$(dirname "$marker")"; fi; done | sort -rn -k1,1 | head -n 1 | cut -f2-)
 # Dynamic stage instances run on this instance's node_modules, which the install below can replace:
 # wait for them, or refuse, while the predecessor still serves. Nothing happens on a host without instances.
 source "$candidate/image/@boilerplate/tooling/stage-deploy-guard.sh"
@@ -234,6 +232,8 @@ runuser -u codepad -- mkdir "$backup/code" "$backup/state"
 if [[ -n $previous_backup ]]
 then
     echo "Sharing unchanged files with $previous_backup"
+else
+    echo "No complete cold backup on this host yet: making a full copy"
 fi
 # The "code backup" and "code placement" blocks run as written against fixture trees in test-release-frontend.mjs
 # (runuser stubbed): keep them self-contained, reading only roots, candidate, backup, backup_tool and previous_backup.

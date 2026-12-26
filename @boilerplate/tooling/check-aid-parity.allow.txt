@@ -5,7 +5,6 @@
 # @parity annotation) removes its line and its CENSUS digest and lowers CEILING in check-aid-parity.mjs by one. Never add a
 # line; a new handler states its aid counterpart or its exception instead.
 # Census frozen on 2026-12-23.
-@admin-modules/admin-assistant/admin.channel/AssistantSidebar.mjs Track(escaped)
 @admin-modules/admin-search/admin.channel/Search.mjs Reaction.search
 @admin-modules/admin-search/admin.channel/Search.mjs Reaction.extendedSearch
 @admin-modules/admin-search/admin.channel/Search.mjs Reaction.abortExtendedSearch

@@ -29,7 +29,14 @@ export function verifyNativePackages(cwd, entries) {
     }
 }
 
+// node-pty 1.1.0 publishes its Darwin helper without the executable bit, so every spawn fails with "posix_spawnp failed".
+export function restoreHelperMode(cwd, arch = process.arch) {
+    const helper = path.join(cwd, "node_modules/node-pty/prebuilds/darwin-" + arch, "spawn-helper");
+    if (fs.existsSync(helper)) fs.chmodSync(helper, 0o755);
+}
+
 export async function installNativePackages(root, cwd, lock, npm, arch = process.arch) {
+    restoreHelperMode(cwd, arch);
     const entries = nativePackages(lock, arch);
     if (!Object.keys(entries).length) return;
     if (Object.keys(entries).every((key) => fs.existsSync(path.join(cwd, key, "package.json")))) return verifyNativePackages(cwd, entries);

@@ -1,0 +1,23 @@
+{
+  "frameworkCollections": [
+    "@boilerplate",
+    "@boilerplate-general",
+    "@boilerplate-loaders",
+    "@fastify-modules",
+    "@installation-modules",
+    "@system-modules",
+    "@vue-modules"
+  ],
+  "applicationCollections": [
+    "@codepad-modules"
+  ],
+  "applicationFiles": [
+    "codepad.mjs",
+    "restart.sh",
+    "run.sh",
+    "starter.sh",
+    "version",
+    "include-climbs.allow.txt"
+  ],
+  "preservedCollectionPaths": []
+}

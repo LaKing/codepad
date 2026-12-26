@@ -47,6 +47,7 @@ then resolves `{ interrupted: true }`, and `thread.mjs` does not signal ready.
 ### Boot Logging
 Boot steps are logged to `runtime/log/<run>/threads/<starter>.<thread>/<attempt>/boot.log` for debugging. `elapsedMs` is whole
 milliseconds on the monotonic clock (`performance.now()`), from the start of the step to its record.
+A step still running after 60 s is logged once as a notice; it is not a failure.
 
 ### Step parts
 A step function receives its step object. `step.mark(part, { hooks, failed })` closes a named part of the step in memory; the parts go
@@ -216,7 +217,8 @@ export default function ({ THREAD }) {
 
                 try {
                     stepTimer = setTimeout(() => {
-                        print.error($RED, `Boot step ${step.stepname} (${step.resource || ""}) is taking longer than 60s on ${THREAD}`, $CLEAR);
+                        // A notice: the step is still running. A step that fails is reported in red below, a thread that never gets ready by the readiness check.
+                        (ß.ntc || print.out)(`Boot step ${step.stepname} (${step.resource || ""}) is taking longer than 60s on ${THREAD}`);
                     }, 60000);
                     if (ß.bootlog) ß.bootlog(`#${step.sequence} ${step.resource || step.stepname}`);
                     const attempts = 1 + (step.retry?.count || 0);

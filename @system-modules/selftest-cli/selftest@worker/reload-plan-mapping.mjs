@@ -23,7 +23,7 @@ export default async function reloadPlanMapping() {
     const real = [
         ["@ai-modules/user-aid/aid/user-account.mjs", ["admin"]],
         ["@ai-modules/assistant/module@worker.mjs", ["worker"]],
-        ["@admin-modules/admin-assistant/run@servers/expireAssistantConversations.mjs", ["admin"]],
+        ["@ai-modules/chats/run@servers/expireConversations.mjs", ["admin"]],
         ["@ai-modules/chats/vue.sh", ["builder"]],
         ["@system-modules/selftest-cli/selftest@worker/reload-plan-mapping.mjs", ["worker"]],
         ["@system-modules/playwright/tooling/browser-check.sh", []],

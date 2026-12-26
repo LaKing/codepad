@@ -119,6 +119,27 @@ function sourcePolicy() {
     }
 }
 
+// A module-wise linked collection keeps its selection in the export; a copied module is reported.
+function moduleSelection() {
+    const app = path.join(work, "selection");
+    const target = path.join(work, "selection-export");
+    const base = path.join(work, "selection-framework");
+    for (const name of ["one", "two", "three"]) fs.mkdirSync(path.join(base, "@base-modules", name), { recursive: true });
+    fs.mkdirSync(path.join(base, "@boilerplate/tooling"), { recursive: true });
+    fs.writeFileSync(path.join(base, "@boilerplate/tooling/framework-collections.txt"), "@base-modules\n");
+    fs.mkdirSync(path.join(app, "@base-modules/two"), { recursive: true });
+    fs.symlinkSync(path.join(base, "@base-modules/one"), path.join(app, "@base-modules/one"));
+    fs.symlinkSync(path.join(base, "@boilerplate"), path.join(app, "@boilerplate"));
+    const scope = { frameworkCollections: ["@boilerplate", "@base-modules"], applicationCollections: [], applicationFiles: ["app.mjs"] };
+    fs.writeFileSync(path.join(app, "deployment-scope.json"), JSON.stringify(scope));
+    fs.writeFileSync(path.join(app, "app.mjs"), "");
+    execFileSync("git", ["init", "-q"], { cwd: app });
+    execFileSync("git", ["add", "app.mjs", "deployment-scope.json"], { cwd: app });
+    assert.deepEqual(exportApp(app, target, base).copies, ["@base-modules/two"]);
+    assert.deepEqual(fs.readdirSync(path.join(target, "@base-modules")).sort(), ["one", "two"]);
+    assert.equal(fs.realpathSync(path.join(target, "@base-modules/two")), fs.realpathSync(path.join(base, "@base-modules/two")));
+}
+
 function pairedExport(source) {
     const target = path.join(work, "snapshot");
     const result = exportMac(target, source);
@@ -166,6 +187,7 @@ try {
     localDefaults();
     certificates();
     sourcePolicy();
+    moduleSelection();
     assert.equal(await selectPort(async () => true), 8443);
     assert.equal(await selectPort(async (port) => port === 18443), 18443);
     await assert.rejects(selectPort(async () => false), /busy/);

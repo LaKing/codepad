@@ -101,6 +101,18 @@
       "x64"
     ]
   },
+  "@rolldown/binding-darwin-arm64@1.0.3": {
+    "version": "1.0.3",
+    "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.0.3.tgz",
+    "integrity": "sha512-PcAhP+ynjURNyy8SKGl5DQP94aGuB/7JrXJb/t7P+hanXvQVMWzUvRRhBAcg/lNRadBhoUPqSoP4xw5tR/KBEA==",
+    "optional": true,
+    "os": [
+      "darwin"
+    ],
+    "cpu": [
+      "arm64"
+    ]
+  },
   "@rolldown/binding-darwin-arm64@1.2.5": {
     "version": "1.2.5",
     "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.5.tgz",
@@ -123,6 +135,18 @@
     ],
     "cpu": [
       "arm64"
+    ]
+  },
+  "@rolldown/binding-darwin-x64@1.0.3": {
+    "version": "1.0.3",
+    "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.0.3.tgz",
+    "integrity": "sha512-9YpfeUvSE2RS7wysJ81uOZkXJz7f7Q55H2Gvp3VEw/EsahqDtrphrZ0EwDLK5vvKOzaCrBsjF8JmnMLcUt78Gg==",
+    "optional": true,
+    "os": [
+      "darwin"
+    ],
+    "cpu": [
+      "x64"
     ]
   },
   "@rolldown/binding-darwin-x64@1.2.5": {
@@ -149,6 +173,18 @@
       "x64"
     ]
   },
+  "lightningcss-darwin-arm64@1.32.0": {
+    "version": "1.32.0",
+    "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.32.0.tgz",
+    "integrity": "sha512-RzeG9Ju5bag2Bv1/lwlVJvBE3q6TtXskdZLLCyfg5pt+HLz9BqlICO7LZM7VHNTTn/5PRhHFBSjk5lc4cmscPQ==",
+    "optional": true,
+    "os": [
+      "darwin"
+    ],
+    "cpu": [
+      "arm64"
+    ]
+  },
   "lightningcss-darwin-arm64@1.33.0": {
     "version": "1.33.0",
     "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz",
@@ -159,6 +195,18 @@
     ],
     "cpu": [
       "arm64"
+    ]
+  },
+  "lightningcss-darwin-x64@1.32.0": {
+    "version": "1.32.0",
+    "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.32.0.tgz",
+    "integrity": "sha512-U+QsBp2m/s2wqpUYT/6wnlagdZbtZdndSmut/NJqlCcMLTWp5muCrID+K5UJ6jqD2BFshejCYXniPDbNh73V8w==",
+    "optional": true,
+    "os": [
+      "darwin"
+    ],
+    "cpu": [
+      "x64"
     ]
   },
   "lightningcss-darwin-x64@1.33.0": {

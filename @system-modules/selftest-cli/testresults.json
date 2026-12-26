@@ -1,0 +1,398 @@
+{
+  "schema": "module-testresults/v1",
+  "module": "@system-modules/selftest-cli",
+  "content": "sha256:6dd84caad7d160f0c6346c14890e961768a516ebbf2ceef00052e795ead382bd",
+  "codeChecksum": "sha256:31571091decef12b5c80cd1798ae529dd4e030d69b0a3737e690882f1082760f",
+  "testsChecksum": "sha256:b9525a85fa7b09b0c14542a62eba8693eb7172b9fe34ba35b03df171ba9436ac",
+  "coreChecksum": "sha256:95084b853ee47dc52f036629bc4d144971c9a6d938d5c3e65a65770bdca798a9",
+  "dependencies": {},
+  "testDependencies": {},
+  "mode": "development",
+  "tests": {
+    "selftest-cli/affected-selftests-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 30336
+    },
+    "selftest-cli/affected-state-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 27082
+    },
+    "selftest-cli/cli-report-line": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 2
+    },
+    "selftest-cli/deferred-import": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 118
+    },
+    "selftest-cli/expect-write": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3
+    },
+    "selftest-cli/expected-errors-declared": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3795
+    },
+    "selftest-cli/fixtures-contract": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 16
+    },
+    "selftest-cli/hmr-start-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 4820
+    },
+    "selftest-cli/incremental-selftests-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 59561
+    },
+    "selftest-cli/log-attribution": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "builder",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "proxy",
+        "share",
+        "technikusok",
+        "worker"
+      ],
+      "ms": 2700
+    },
+    "selftest-cli/log-attribution-rpc": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "share",
+        "technikusok"
+      ],
+      "ms": 157
+    },
+    "selftest-cli/mode-targeting": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "builder",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "proxy",
+        "share",
+        "technikusok",
+        "worker"
+      ],
+      "ms": 123
+    },
+    "selftest-cli/module-results-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 113029
+    },
+    "selftest-cli/observation-cli": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 7712
+    },
+    "selftest-cli/observation-dispatch": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 20046
+    },
+    "selftest-cli/observation-expansions": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 36594
+    },
+    "selftest-cli/observation-open-edges": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 32079
+    },
+    "selftest-cli/reload-cli-plan": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 9690
+    },
+    "selftest-cli/reload-plan-agreement": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "builder",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "proxy",
+        "share",
+        "technikusok",
+        "worker"
+      ],
+      "ms": 394
+    },
+    "selftest-cli/reload-plan-fallback": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 26646
+    },
+    "selftest-cli/reload-plan-mapping": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 19596
+    },
+    "selftest-cli/reload-plan-tasks": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 22380
+    },
+    "selftest-cli/runner-inventory": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "builder",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "proxy",
+        "share",
+        "technikusok",
+        "worker"
+      ],
+      "ms": 72
+    },
+    "selftest-cli/stage-base-state-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 9214
+    },
+    "selftest-cli/stage-browser-check-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 2043
+    },
+    "selftest-cli/stage-deps-receipt-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 5432
+    },
+    "selftest-cli/stage-instance-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 30907
+    },
+    "selftest-cli/stage-lint-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 53955
+    },
+    "selftest-cli/stage-module-selftest-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 22421
+    },
+    "selftest-cli/stage-reload-offline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 13969
+    },
+    "selftest-cli/static-inventory-agreement": {
+      "result": "pass",
+      "threads": [
+        "admin",
+        "builder",
+        "duma",
+        "fox",
+        "hangmaffia",
+        "hangmaffiasite",
+        "landingpage",
+        "login",
+        "mcp",
+        "proxy",
+        "share",
+        "technikusok",
+        "worker"
+      ],
+      "ms": 46791
+    },
+    "selftest-cli/suite-concurrency": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 38
+    },
+    "selftest-cli/suite-deadline": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 850
+    },
+    "selftest-cli/suite-external": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 4
+    },
+    "selftest-cli/suite-filters": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 15
+    },
+    "selftest-cli/suite-note": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3
+    },
+    "selftest-cli/suite-ordered-phases": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 716
+    },
+    "selftest-cli/suite-overlapping": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 33
+    },
+    "selftest-cli/suite-ownership": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3
+    },
+    "selftest-cli/suite-phases": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 100
+    },
+    "selftest-cli/suite-selection": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 3
+    },
+    "selftest-cli/suite-tree-wide": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 8
+    },
+    "selftest-cli/verify-log-scan": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 4583
+    },
+    "selftest-cli/verify-restart": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 775
+    },
+    "selftest-cli/verify-sink-window": {
+      "result": "pass",
+      "threads": [
+        "worker"
+      ],
+      "ms": 997
+    }
+  },
+  "verifiedAt": "2026-12-26T09:07:07.218Z"
+}

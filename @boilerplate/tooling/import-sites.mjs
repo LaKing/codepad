@@ -1,4 +1,4 @@
-// @DOC Boot-free import-site finder of check-relative-imports.mjs: every import of a module file (written, computed import(), this.import) with the module it reaches, or why it is unvetted.
+// @DOC Boot-free import-site finder of check-relative-imports.mjs: every import of a module file (written, computed import(), this.import, a written require()) with the module it reaches, or why it is unvetted.
 //
 // Modules and the file walk are shared with check-include-imports.mjs and the allow-list checks (through
 // check-relative-imports.mjs, which re-exports walk, moduleOf and findViolations). The computed evaluation is
@@ -13,6 +13,9 @@ import { standaloneTag, isCoreTarget } from "./relative-imports-standalone.mjs";
 
 const SUFFIXES = ["general", "loaders", "modules"];
 const SOURCE_NODES = new Set(["ImportDeclaration", "ExportAllDeclaration", "ExportNamedDeclaration", "ImportExpression"]);
+// The sources of a module that can import: a .vue file through its <script> blocks.
+const EXTENSIONS = [".mjs", ".js", ".cjs", ".vue"];
+const SCRIPT = /(<script\b[^>]*>)([\s\S]*?)<\/script>/g;
 const REVIEWED = /^\s*@import-reviewed\b(.*)$/;
 // Not module code: a tool is imported from the project root (@boilerplate/documentation.md, § Developer Tooling).
 const TOOLING = "@boilerplate/tooling/";
@@ -56,6 +59,11 @@ export function walk(dir, out, seen, extensions = [".mjs"]) {
 // against the importing file; anything else is bare, absolute or a URL.
 export function isRelative(specifier) {
     return specifier === "." || specifier === ".." || specifier.startsWith("./") || specifier.startsWith("../");
+}
+
+// An absolute path or a file: URL. It names one machine's directory, so it is refused into the own module too.
+export function isAbsolute(specifier) {
+    return specifier.startsWith("/") || /^file:/i.test(specifier);
 }
 
 // Root-relative target path, or null when Node could not turn the URL back into a file path either.
@@ -109,6 +117,18 @@ function thisImportReach(root, rel, pieces, file) {
     return reachOf(typeof pieces[0] === "string" ? [head + pieces[0], ...pieces.slice(1)] : [head, ...pieces], root, file);
 }
 
+// The functions of a file that load by path as require() does: name -> whether they resolve against the file itself.
+// `require` is CommonJS's own; the others are bound to createRequire(<base>).
+const isCreateRequire = (node) => node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "createRequire";
+
+function requireNames(parser, ast, text) {
+    const names = new Map([["require", true]]);
+    parser.walk.full(ast, (node) => {
+        if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && isCreateRequire(node.init)) names.set(node.id.name, text(node.init.arguments[0]) === "import.meta.url");
+    });
+    return names;
+}
+
 // { sites, snippet, refused } of one module file. A site is { line, kind: literal|computed|this-import, specifier
 // (literal), form (source text), reach, unvetted (why, or null), reviewed (reason, or null) }. snippet: the
 // file has a top-level return, so only an eval loader can run it (a function body, D250 migration/script).
@@ -121,8 +141,18 @@ export function importSites(parser, root, file, rel, source) {
     const overridden = overrideLine(parser, ast);
     const sites = [];
     const text = (node) => source.slice(node.start, node.end).replace(/\s+/g, " ");
+    const requires = requireNames(parser, ast, text);
     parser.walk.full(ast, (node) => {
         const line = node.loc.start.line;
+        if (node.type === "CallExpression" && (requires.has(node.callee.name) || isCreateRequire(node.callee))) {
+            // A package name is no path, and a computed value is not read here (check-relative-imports.mjs names the limit).
+            const specifier = staticName(node.arguments[0]);
+            if (specifier === null || !(isRelative(specifier) || isAbsolute(specifier))) return;
+            const ownBase = isCreateRequire(node.callee) ? text(node.callee.arguments[0]) === "import.meta.url" : requires.get(node.callee.name);
+            if (ownBase || isAbsolute(specifier)) sites.push({ line, kind: "literal", specifier, unvetted: null });
+            else sites.push({ line, kind: "computed", form: text(node), reach: null, unvetted: "a relative require() whose createRequire base is not import.meta.url" });
+            return;
+        }
         if (SOURCE_NODES.has(node.type) && node.source) {
             if (node.source.type === "Literal" && typeof node.source.value === "string") sites.push({ line, kind: "literal", specifier: node.source.value, unvetted: null });
             else if (node.type === "ImportExpression") {
@@ -158,6 +188,20 @@ export function importSites(parser, root, file, rel, source) {
     return { sites, snippet: ast.body.some((statement) => statement.type === "ReturnStatement"), refused };
 }
 
+// importSites of a whole file; of a .vue file, of each <script> block with the lines of the file.
+function fileSites(parser, root, file, rel, source) {
+    if (!file.endsWith(".vue")) return importSites(parser, root, file, rel, source);
+    const all = { sites: [], snippet: false, refused: [] };
+    for (const match of source.matchAll(SCRIPT)) {
+        const offset = source.slice(0, match.index + match[1].length).split("\n").length - 1;
+        const { sites, refused } = importSites(parser, root, file, rel, match[2]);
+        const moved = (item) => ({ ...item, line: item.line + offset });
+        all.sites.push(...sites.map(moved));
+        all.refused.push(...refused.map(moved));
+    }
+    return all;
+}
+
 // Every import site of the tree's module files, judged for check-relative-imports.mjs: written relative violations
 // (matched against its first list only), computed violations and unvetted sites (its computed list), reviewed
 // sites, standalone core imports, refused tags and eval snippet directories.
@@ -165,7 +209,7 @@ export function findViolations(parser, root) {
     const files = [];
     const seen = new Set();
     for (const name of fs.readdirSync(root).sort()) {
-        if (isCollection(name)) walk(path.join(root, name), files, seen);
+        if (isCollection(name)) walk(path.join(root, name), files, seen, EXTENSIONS);
     }
     const found = { violations: [], computed: [], unvetted: [], reviewed: [], failures: [], standalone: [], refused: [], tags: [], snippets: new Map() };
     for (const file of files) {
@@ -175,7 +219,7 @@ export function findViolations(parser, root) {
         let source, sites, snippet, refused;
         try {
             source = fs.readFileSync(file, "utf8");
-            ({ sites, snippet, refused } = importSites(parser, root, file, rel, source));
+            ({ sites, snippet, refused } = fileSites(parser, root, file, rel, source));
         } catch (error) {
             found.failures.push(rel + ": " + error.message);
             continue;
@@ -192,13 +236,14 @@ export function findViolations(parser, root) {
                 continue;
             }
             if (kind !== "literal" && (site.reach.bare !== undefined || site.reach.module === own || site.reach.target.startsWith(TOOLING))) continue;
-            if (kind === "literal" && !isRelative(site.specifier)) continue;
+            const absolute = kind === "literal" && isAbsolute(site.specifier);
+            if (kind === "literal" && !absolute && !isRelative(site.specifier)) continue;
             const target = kind === "literal" ? resolveTarget(root, file, site.specifier) : site.reach.target;
             const reached = kind === "literal" ? (target === null ? null : moduleOf(target)) : site.reach.module;
-            if (kind === "literal" && reached === own) continue;
+            if (kind === "literal" && !absolute && reached === own) continue;
             const specifier = kind === "literal" ? site.specifier : form;
-            if (tagged && refusal === null && isCoreTarget(target)) found.standalone.push({ rel, line, specifier, reason });
-            else if (kind === "literal") found.violations.push({ rel, line, specifier, own, reached: reached ?? target ?? "an unresolvable URL", key: rel + " " + specifier });
+            if (tagged && !absolute && refusal === null && isCoreTarget(target)) found.standalone.push({ rel, line, specifier, reason });
+            else if (kind === "literal") found.violations.push({ rel, line, specifier, own, absolute, reached: reached ?? target ?? "an unresolvable URL", key: rel + " " + specifier });
             else found.computed.push({ rel, line, specifier, own, reached: reached ?? target, key: rel + " " + (kind === "computed" ? "import(" : "this.import(") + target + ")" });
         }
     }

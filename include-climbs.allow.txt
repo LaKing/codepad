@@ -1,0 +1,6 @@
+# This application's files that imported ../include/ when the rule was written down (2026-12-26), read by
+# @boilerplate/tooling/check-include-climbs.mjs (application-allow-lists.mjs). The list may only shrink: a file that reads the
+# include through this.x leaves it with its CENSUS line, and CEILING goes down by one. Never add a line.
+CEILING 1
+@codepad-modules/files/run@servers/load.mjs
+CENSUS f8896fc8679e

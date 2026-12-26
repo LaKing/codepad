@@ -62,13 +62,18 @@ The application command prepares dependencies for both owners. Run the separate 
 Use `/bin/bash ./platform/darwin/install.sh` if the source transfer did not retain the executable bit.
 A check before installation reports missing tools or links. It can stop at the first unmet prerequisite.
 
+Every application that is developed interactively has a `deployment-scope.json` in its Git repository, also when its own deploy script does not read it.
+It names the linked framework collections, the application collections and the root files with exactly one `.mjs` entry. Track it in Git before the first export.
+An application that links the framework also needs its own `frontend/package.json` and `frontend/package-lock.json` in Git. The installer refuses to prepare the shared framework frontend for it.
+The export keeps a collection that links single modules as it is. It uses the framework's module where the application holds its own copy, and prints the name.
+
 The installer reads `deployment-scope.json` and the framework collection list. It creates relative links for missing collections.
 It preserves valid partial collections. It rejects mixed checkouts, conflicts and broken links. A failed link operation rolls back only its own links.
 A later setup failure leaves the source in place. Correct the reported problem and rerun `--app`.
 
 For an export, use a new directory outside the source checkout. The exporter reads the current worktree with Git.
 It copies tracked application modules, the entry file, selected application metadata and frontend manifests.
-It also includes new, visible module source files with extensions `.mjs`, `.js`, `.cjs`, `.vue`, `.css`, `.scss` or `.html` and a new `macos-checks.txt`.
+It also includes new, visible module source files with extensions `.mjs`, `.js`, `.cjs`, `.vue`, `.css`, `.scss` or `.html` and a new `macos-checks.txt` or `include-climbs.allow.txt`.
 Git ignores apply to new files. Review other new assets before exporting. A partial Git checkout or linked source file can cause a refusal.
 The result is a snapshot. Later changes in the original application require a new export or edits to this copy.
 

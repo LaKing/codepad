@@ -46,9 +46,8 @@ const ALLOW_FILE = path.join(path.dirname(SELF), "check-aid-parity.allow.txt");
 // a site removes its entry and lowers CEILING. CENSUS: the first 12 hex digits of the SHA-256 of every entry of the
 // census frozen on 2026-12-23, so an uncovered site cannot be swapped for a new one at equal count. Neither is ever
 // extended; covering a site removes its digest too.
-export const CEILING = 151;
+export const CEILING = 150;
 export const CENSUS = [
-    "13c0a9de4c6f",
     "e957f60eb8aa",
     "219ec91f7197",
     "de0bef1536f1",

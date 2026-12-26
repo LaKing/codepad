@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @DOC Boot-free check that no import leaves its own module: written relative imports (allow-list empty since Modularity 15c) and computed import()/this.import (own frozen baseline).
+// @DOC Boot-free check that no import leaves its own module and none is absolute: written imports (allow-list empty since Modularity 15c) and computed import()/this.import (own frozen baseline).
+// @gate-scope tree: an application's modules follow the same rule, so offline-gates.mjs --framework runs this on the root, application included.
 //
 // A module is <collection>/<module>/ under the project root, a collection being a root directory ending in
 // -general, -loaders or -modules (the suffixes of check-module-names.mjs). Only files inside a module are
@@ -18,6 +19,12 @@
 // URL, so percent-encoded segments (./%2e%2e/) climb as they do at load time. The base is the path as
 // walked, while Node uses the importing file's realpath; the two agree as long as whole collections are
 // linked, the deployment topology.
+//
+// Read are .mjs, .js and .cjs files and the <script> blocks of .vue files. A written absolute path or file: URL is a
+// violation wherever it points, the own module included: it names a directory of one machine. The Vue alias
+// "@/<module>/…" is no path but the published frontend surface (@boilerplate/documentation.md, § Includes);
+// check-include-imports.mjs keeps it out of another module's include/. A written path given to require() or to a
+// function of createRequire() is judged like an import; a computed require() value is not seen.
 //
 // Computed sites (import-sites.mjs, evaluated by computed-specifiers.mjs): a computed import() and a
 // this.import(<value>) (joined to the module root) are judged by the one module every form of their value
@@ -164,11 +171,13 @@ export function report(parser, root, allowEntries, applications = [], computedEn
 
     for (const r of refused) out.push("standalone tag refused: " + r.rel + ": " + r.why);
     for (const t of tags) out.push("@import-reviewed tag refused: " + t.rel + ":" + t.line + ": " + t.why);
-    for (const v of unlisted.filter((u) => u.why === undefined)) out.push(v.rel + ":" + v.line + " " + v.specifier + " leaves " + v.own + " for " + v.reached);
+    for (const v of unlisted.filter((u) => u.why === undefined)) out.push(v.rel + ":" + v.line + " " + v.specifier + (v.absolute ? " is absolute, which no import may be (it reaches " + v.reached + ")" : " leaves " + v.own + " for " + v.reached));
     for (const v of unlisted.filter((u) => u.why !== undefined)) out.push(v.rel + ":" + v.line + " " + v.form + " is unvetted: " + v.why);
     out.push(...written.out, ...sites.out, ...app.failures);
 
-    const failed = out.length > 0;
+    // The findings go last: offline-gates.mjs passes on only the tail of a red gate's output.
+    const findings = out.splice(0);
+    const failed = findings.length > 0;
     out.push(...app.info);
     for (const v of unvetted.filter((u) => !unlisted.includes(u))) out.push("unvetted (listed, not reviewed) " + v.rel + ":" + v.line + " " + v.form + ": " + v.why);
     for (const v of reviewed) out.push("reviewed " + v.rel + ":" + v.line + " " + v.form + " — " + v.reviewed);
@@ -189,6 +198,7 @@ export function report(parser, root, allowEntries, applications = [], computedEn
         );
         return { code: 0, out, err };
     }
+    out.push(...findings);
     out.push("relative-imports FAILED (" + unlisted.length + " site(s) not allow-listed, " + problems + ", " + (refused.length + tags.length) + " refused tag(s))");
     out.push("  an import never leaves its own module: reach another module through ß.module.X with this.ingress/this.impose");
     out.push("  an unvetted site is made resolvable, or marked after review with // @import-reviewed <reason> (@boilerplate/documentation.md)");

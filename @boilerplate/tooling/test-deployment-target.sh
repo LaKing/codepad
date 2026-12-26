@@ -1,7 +1,7 @@
 #!/bin/bash
 ## Offline regression of the deploy scripts' target: which host and root deploy-release.sh, quick-deploy.sh,
 ## rollback-release.sh and hmr.sh use (deployment-target.sh), and the unit mode that decides the production steps
-## (bp_service_gate). A full release on a host without a complete cold backup is refused before the stop. A quick deploy
+## (bp_service_gate). A full release on a host without a complete cold backup makes a full copy. A quick deploy
 ## promotes its receipt only after restart and readiness, and records a failed activation instead (lane activation).
 ## Lane plan runs the real quick-plan.mjs and reload planner on a fixture collection: the plan comes before the first
 ## mutation, is stored beside the receipt under the host lock, its last line decides what restarts (nothing, reload.sh
@@ -384,7 +384,7 @@ lane_flow()
     expect 'hint names explicit normal mode for an automatic wrapper' quick 1 "$(upto quick)" './deploy-live.example.org.sh normal' BP_INSTALL_MODE=normal BLOCK=1
     expect 'hint of a drifted unit, own wrapper' quick 1 gate,cat,receipt,mkdir,rsync,body 'full release (./deploy-live.example.org.sh)' DRIFT=1
     expect 'marker present' full 1 gate,test 'already deployed' MARK=1
-    expect 'no complete cold backup: refused before the stop' full 1 gate,test,mkdir,rsync,body 'no complete cold backup: the last match of |/runtime/releases/backup-*/complete is no regular file, or nothing matches; the candidate is uploaded, the service was not stopped' NOBACKUP=1
+    expect 'no complete cold backup: a full copy' full 0 "$(through full $DEV)" 'making a full copy' NOBACKUP=1
     expect 'marker read ssh 255 goes on' full 0 "$(through full $DEV)" '' SSHFAIL=test
     expect 'receipt absent goes on (the body then keeps it as the previous one and fails)' quick 1 gate,cat,noreceipt,mkdir,rsync,body 'Remote quick deploy failed' NORECEIPT=1
     expect 'receipt read ssh 255 goes on' quick 0 gate,cat,noreceipt,mkdir,rsync,body,restart '' SSHFAIL=cat
@@ -842,7 +842,7 @@ then
     control absent-mode service-control-sync.sh '/^    \[\[ \${#modes\[@\]} -eq 1/i [[ ${#modes[@]} -gt 0 ]] || modes=(development)' forms 'preflight <NODE_BIN=/n>'
     control repeated-mode service-control-sync.sh '/^    \[\[ \${#modes\[@\]} -eq 1/i modes=("${modes[@]:0:1}")' forms 'preflight <NODE_ENV=production NODE_ENV=development>'
     control no-duplicate-rule deployment-target.sh '/carry its name"$/d' declarations 'duplicate bare'
-    control backup-after-stop deploy-release.sh '/^previous_backup=/,/no complete cold backup/d; /^backup_tool=/a previous_backup=$(for marker in runtime/releases/backup-*/complete; do [[ -f $marker ]] \&\& echo "$marker"; done)' flow 'full: no complete cold backup'
+    control first-release-refused deploy-release.sh '/^previous_backup=/{s/if \[\[ -f \$marker \]\]; then/[[ -f $marker ]] \&\&/; s/; fi; done/; done/}' flow 'full: no complete cold backup'
     control receipt-before-restart quick-deploy.sh '/^mv -T "\$pending_tmp" "\$pending"$/a cp "$candidate/receipt.json" runtime/releases/current-receipt.json' activation 'quick: restart fails'
     control rm-before-rename quick-deploy.sh '/^    if pending_is_candidate && mv/i\    rm -f "$pending"' activation 'quick: restart fails'
     # Bypasses the link count and the same-file test together: either alone still refuses a hard link to current.

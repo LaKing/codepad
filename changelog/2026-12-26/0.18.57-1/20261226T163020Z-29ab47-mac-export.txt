@@ -1,0 +1,3 @@
+2026-12-26 — Development on the Mac
+
+- Add deployment-scope.json, so the application can be exported to the development Mac. The node-pty check runs /usr/bin/true, which exists on Fedora and macOS.

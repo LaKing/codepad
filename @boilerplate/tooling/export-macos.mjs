@@ -67,6 +67,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
         throw new Error("Usage: node @boilerplate/tooling/export-macos.mjs NEW_DIRECTORY [--app APPLICATION_CHECKOUT]");
     }
     const { files, app } = exportMac(target, application);
+    for (const name of app?.copies ?? []) process.stdout.write("Used the framework's " + name + " instead of the application's copy\n");
     process.stdout.write("Exported " + files + " framework files" + (app ? ", " + app.files + " application files and " + app.links + " relative links" : "") + "\n");
     process.stdout.write("On the Mac, run from v4: ./platform/darwin/install.sh" + (app ? " --app ../app" : "") + "\n");
 }
