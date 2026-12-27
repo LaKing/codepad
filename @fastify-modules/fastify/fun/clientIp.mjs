@@ -25,7 +25,8 @@ let cache = null;
 function trustProxyFn(tp) {
     if (typeof tp === "function") return tp;
     if (tp === true) return null;
-    if (typeof tp === "number") return (a, i) => i < tp;
+    // Fastify 5.12 trusts nobody for a hop count: a count cannot tell a proxy from a direct client that sends enough hops.
+    if (typeof tp === "number") return () => false;
     if (typeof tp === "string") return proxyAddr.compile(tp.split(",").map((it) => it.trim()));
     return proxyAddr.compile(tp);
 }

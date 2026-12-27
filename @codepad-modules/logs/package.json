@@ -2,9 +2,9 @@
   "name": "boilerplate--codepad-modules-logs",
   "private": true,
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=26 <27"
   },
   "dependencies": {
-    "ansi_up": "6.0.2"
+    "ansi_up": "^6.0.6"
   }
 }

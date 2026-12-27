@@ -1,0 +1,3 @@
+2026-12-27 — Every npm package at its newest release, Node 26
+
+The application's own modules and its frontend use the newest published packages and need Node 26. The directory download uses the new archiver interface.

@@ -776,7 +776,7 @@ const { backend, frontend } = deps.list(root);
 const failing = [...backend, ...(frontend ? [frontend] : [])].map((t) => deps.consistency(root, t)).filter((r) => !r.ok);
 assert.deepEqual(failing.map((r) => r.target + ": " + r.reason), []);
 // The use checks: every approved entry's check passes in the installed tree.
-for (const dir of ["@boilerplate-loaders/rpc", "@vue-modules/vite", "@login-modules/logins", "@ai-modules/chats"]) {
+for (const dir of ["@boilerplate-loaders/rpc", "@login-modules/logins"]) {
     const reviews = JSON.parse(fs.readFileSync(path.join(root, dir, "install-scripts.json"), "utf8"));
     for (const [id, review] of Object.entries(reviews)) {
         if (!review.run) continue;
@@ -785,18 +785,14 @@ for (const dir of ["@boilerplate-loaders/rpc", "@vue-modules/vite", "@login-modu
         assert.equal(deps.reviewedUseProblem(path.join(root, dir), name, review.use), null, id);
     }
 }
-// ...and fails when the native part is absent. esbuild without its platform
-// binary still imports (auditor finding 606/1-3); its use check does not.
+// ...and fails when the native part is absent, also where the package itself still imports (auditor finding 606/1-3).
 fs.rmSync(scratch, { recursive: true, force: true });
-const esbuild = path.join(root, "@vue-modules/vite/node_modules/esbuild");
-if (fs.existsSync(esbuild)) {
-    fs.cpSync(esbuild, path.join(scratch, "node_modules/esbuild"), { recursive: true });
-    const use = JSON.parse(fs.readFileSync(path.join(root, "@vue-modules/vite/install-scripts.json"), "utf8"))["esbuild@0.25.9"].use;
-    assert.equal(deps.rootImportProblem(scratch, "esbuild"), null, "importing esbuild does not touch the binary");
-    assert.match(deps.reviewedUseProblem(scratch, "esbuild", use) || "", /@esbuild\/linux-x64" could not be found/);
-} else {
-    console.log("esbuild is not installed in this tree; the missing-binary case was not exercised");
-}
+const lazy = path.join(scratch, "node_modules/lazy-native");
+fs.mkdirSync(lazy, { recursive: true });
+fs.writeFileSync(path.join(lazy, "package.json"), JSON.stringify({ name: "lazy-native", version: "1.0.0", main: "index.js" }));
+fs.writeFileSync(path.join(lazy, "index.js"), "exports.ping = () => require('./build/addon.node');\n");
+assert.equal(deps.rootImportProblem(scratch, "lazy-native"), null, "importing a lazy package does not touch its native part");
+assert.notEqual(deps.reviewedUseProblem(scratch, "lazy-native", "m.ping();"), null);
 const fake = path.join(scratch, "node_modules/fake-native");
 fs.mkdirSync(fake, { recursive: true });
 fs.writeFileSync(path.join(fake, "package.json"), JSON.stringify({ name: "fake-native", version: "1.0.0", main: "index.js" }));

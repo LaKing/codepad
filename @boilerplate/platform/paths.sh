@@ -7,7 +7,7 @@ bp_darwin_paths()
     for prefix in /opt/homebrew /usr/local
     do
         [[ -x "$prefix/bin/brew" ]] || continue
-        for candidate in "$prefix/opt/coreutils/libexec/gnubin" "$prefix/opt/openssl@3/bin" "$prefix/opt/node@22/bin" "$prefix/opt/bash/bin"
+        for candidate in "$prefix/opt/coreutils/libexec/gnubin" "$prefix/opt/openssl@3/bin" "$prefix/opt/node@26/bin" "$prefix/opt/bash/bin"
         do
             if [[ -d $candidate && :$PATH: != *:"$candidate":* ]]; then PATH="$candidate:$PATH"; fi
         done

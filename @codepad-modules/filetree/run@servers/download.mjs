@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import confineToRoot from "../fun/confineToRoot.mjs";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { createWriteStream } from "fs";
 
 const temporaryDir = path.join(ß.RUNTIME.temporary, "download");
@@ -47,7 +47,7 @@ export default async function ({ workspace, entry }) {
             const zipFileName = `${randomUUID()}.zip`;
             const zipPath = path.join(temporaryDir, zipFileName);
             const output = createWriteStream(zipPath);
-            const archive = archiver("zip", { zlib: { level: 9 } });
+            const archive = new ZipArchive({ zlib: { level: 9 } });
 
             archive.pipe(output);
 

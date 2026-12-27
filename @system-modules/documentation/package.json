@@ -2,10 +2,10 @@
   "name": "boilerplate--system-modules-documentation",
   "private": true,
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=26 <27"
   },
   "dependencies": {
-    "showdown": "2.1.0",
-    "extract-comments": "1.1.0"
+    "extract-comments": "^1.1.0",
+    "showdown": "^2.1.0"
   }
 }

@@ -2,14 +2,14 @@
   "name": "boilerplate--fastify-modules-fastify",
   "private": true,
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=26 <27"
   },
   "dependencies": {
-    "fastify": "5.10.0",
-    "@fastify/proxy-addr": "5.1.0",
-    "@fastify/cookie": "11.1.2",
-    "@fastify/cors": "11.3.0",
-    "@fastify/multipart": "10.1.0",
-    "@fastify/static": "10.1.2"
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/proxy-addr": "^5",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10"
   }
 }

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { linkProject } from "./link.mjs";
 
 const meta = ["deployment-scope.json", "macos-checks.txt", "source-exclusions.txt", "module-dirs.allow.txt", "read-scope.allow.txt", "raw-driver-access.allow.txt", "include-climbs.allow.txt", "version"];
-const frontend = ["frontend/package.json", "frontend/package-lock.json"];
+const frontend = ["frontend/package.json", "frontend/package-lock.json", "frontend/install-scripts.json"];
 const own = path.resolve(fs.realpathSync(fileURLToPath(import.meta.url)), "../../..");
 const privatePart = /^(?:\.git|\.env(?:\..*)?|\.npmrc|node_modules|datastore|secrets|runtime)$/;
 
@@ -18,7 +18,7 @@ export function canCopySource(parts) {
 // Modified tracked modules can import new siblings before a checkpoint. Only add visible source files to the tracked inventory.
 export function newSource(relative, collections) {
     // Root lists the checks read: a new one is needed before its first checkpoint too.
-    if (["macos-checks.txt", "include-climbs.allow.txt"].includes(relative)) return true;
+    if (["macos-checks.txt", "include-climbs.allow.txt", "frontend/install-scripts.json"].includes(relative)) return true;
     const parts = relative.split("/");
     if (!collections.includes(parts[0]) || !canCopySource(parts) || parts.some((s) => s.startsWith("."))) return false;
     return /\.(?:mjs|js|cjs|vue|css|scss|html)$/.test(relative);

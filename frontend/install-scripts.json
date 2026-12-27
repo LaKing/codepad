@@ -1,0 +1,6 @@
+{
+    "fsevents@2.3.3": {
+        "run": false,
+        "reason": "macOS-only optional package; never installed on Linux."
+    }
+}

@@ -15,23 +15,23 @@ do
 done
 bp_darwin_paths
 base="$BP_DARWIN_TOOLS/toolchain"
-node_version=22.23.3
-shell_version=2.14.1
+node_version=26.15.1
+shell_version=2.14.4
 server_version=$(sed -n 's/^MONGODB_DECIDED_SERVER_VERSION="\([^"]*\)"/\1/p' @installation-modules/mongodb/version-policy.sh)
-[[ ${node_version%%.*} == "$(cat @boilerplate/node-version)" && $server_version == 8.3.8 ]] || fail "refresh the reviewed native download checksums"
+[[ ${node_version%%.*} == "$(cat @boilerplate/node-version)" && $server_version == 8.3.18 ]] || fail "refresh the reviewed native download checksums"
 case $(uname -m) in
     arm64)
         node_arch=arm64 mongo_arch=arm64 jq_arch=arm64
-        node_hash=23b25245dcfb9af7262f8ff142e9e2e0af025368117329e7a7458a51e5922f53
-        server_hash=00e8d49b4ee064cef23a42af09cdf8f1c06cf4cdee16e747db95406843b08472
-        shell_hash=c5f0ec61ba14d2c7956df0d87d87b320012d4356f70a2c16513acfeab9a78f8c
+        node_hash=61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515
+        server_hash=8df346787eb0264157608764a95190aa8b60ca78384ffd0d1460afb827e9ae60
+        shell_hash=6da40b1799e4879eecfe32f430ec6e8076c1397860ccb6c7c636d0cf4da4b59e
         jq_hash=a9fe3ea2f86dfc72f6728417521ec9067b343277152b114f4e98d8cb0e263603
         ;;
     x86_64)
         node_arch=x64 mongo_arch=x86_64 jq_arch=amd64
-        node_hash=8a677b0219178efd6eb0e475457c4afb452b521a92f6e67845a73bd85727f2a8
-        server_hash=b1b7edabe9494430b6490360ba572fb760fb048bf3c461e2e00b141a78b5a944
-        shell_hash=e174ed6a051fefc316055b2c52b3bb0c9d8a90dd8a02aeb64d3d408b106f0747
+        node_hash=e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32
+        server_hash=42b0951df0ca51b5e297b7c4b4512553f76be02bd411189fd3719fafc151ce35
+        shell_hash=d39425ba9c6cd2d4dadbfe375c03359234cbc17d00fe3ede8190cbabddf634fb
         jq_hash=e80dbe0d2a2597e3c11c404f03337b981d74b4a8504b70586c354b7697a7c27f
         ;;
     *) fail "unsupported architecture" ;;
@@ -42,7 +42,7 @@ missing_tools()
 {
     local util
     bash -c '(( BASH_VERSINFO[0]*100 + BASH_VERSINFO[1] >= 501 ))' 2>/dev/null || echo bash
-    [[ $(node -p 'process.versions.node.split(".")[0]+":"+process.arch' 2>/dev/null) == "22:$node_arch" ]] &&
+    [[ $(node -p 'process.versions.node.split(".")[0]+":"+process.arch' 2>/dev/null) == "${node_version%%.*}:$node_arch" ]] &&
         npm --version >/dev/null 2>&1 &&
         [[ -f $(node -p 'require("node:path").resolve(process.execPath, "../../include/node/node_api.h")') ]] || echo node
     for util in realpath stat readlink cp mv mktemp timeout date

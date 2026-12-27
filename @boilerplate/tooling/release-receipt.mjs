@@ -165,16 +165,23 @@ export function verifyDeployed(candidate, project, receiptName) {
 // The module dnf.sh scripts (<collection>/<module>/dnf.sh, the install.sh glob) a release must run: new or changed
 // since the previous receipt. Without a previous receipt nothing is known to be installed, so every one runs (each
 // is idempotent). A removed module's script is not in the candidate and never runs.
+// Two installers read the version they install from another file, so a change of that file runs them as well. For Node,
+// deploy-release.sh resolves the pinned executable right afterwards, with the service already stopped.
+const DECISION_FILES = {
+    "@installation-modules/nodejs/dnf.sh": "@boilerplate/node-version",
+    "@installation-modules/mongodb/dnf.sh": "@installation-modules/mongodb/version-policy.sh",
+};
 export function systemPackageScripts(receipt, previous) {
     const before = previous ? previous.files : {};
+    const changed = (name) => own(before, name)?.sha256 !== own(receipt.files, name)?.sha256;
     return Object.keys(receipt.files)
         .sort(codePointCompare)
-        .filter((name) => segments(name).length === 3 && segments(name)[2] === "dnf.sh" && own(before, name)?.sha256 !== receipt.files[name].sha256);
+        .filter((name) => segments(name).length === 3 && segments(name)[2] === "dnf.sh" && (changed(name) || (own(DECISION_FILES, name) !== undefined && changed(DECISION_FILES[name]))));
 }
 
 // Files whose change needs more than a code sync: dependency installs (npm.sh and its manifests), system packages
-// (dnf.sh) and the Node pin. quick-deploy.sh syncs code and restarts; the full release installs, so it refuses these.
-const QUICK_BLOCKING_NAMES = new Set(["package.json", "package-lock.json", "npm.sh", "dnf.sh", "node-version", "deployment-scope.json"]);
+// (dnf.sh), the Node pin and the MongoDB version decision. quick-deploy.sh syncs code and restarts; the full release installs, so it refuses these.
+const QUICK_BLOCKING_NAMES = new Set(["package.json", "package-lock.json", "npm.sh", "dnf.sh", "node-version", "version-policy.sh", "deployment-scope.json"]);
 
 // Why this candidate cannot go out as a quick (code-only) deploy over the deployed receipt; empty means it can.
 // Without a deployed receipt nothing is known to be installed, and a changed root set changes what the host owns.

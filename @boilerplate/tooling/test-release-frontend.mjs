@@ -24,6 +24,7 @@ import {
     withoutFrontend,
 } from "./release-test-fixtures.mjs";
 
+const REVIEWS = "frontend/install-scripts.json";
 const git = (repo, ...args) => execFileSync("git", ["-C", repo, ...args], { stdio: ["ignore", "pipe", "pipe"] });
 
 function testWithoutFrontend() {
@@ -67,6 +68,15 @@ function testWithFrontend() {
         for (const [name, text] of Object.entries(owned)) put(path.join(repos.application, name), text);
         assert.throws(() => release(repos, root, false), /Uncommitted files in release scope/);
         assert.deepEqual(release(repos, root, true).receipt.uncommitted.application, 2);
+    });
+    withScratch((root) => {
+        // The host installs a lock with install scripts only by their reviews, so the reviews travel with it.
+        const repos = fixture(root, { files: { ...owned, [REVIEWS]: "{}\n" } });
+        for (const worktree of [true, false]) {
+            const { candidate, receipt } = release(repos, root, worktree);
+            assert.deepEqual(receipt.rootFiles, ["App.mjs", MANIFEST, LOCK, REVIEWS, "deployment-scope.json"], "the reviews are receipt roots");
+            assert.equal(fs.readFileSync(path.join(candidate, "image", REVIEWS), "utf8"), "{}\n");
+        }
     });
     withScratch((root) => {
         // A scope that names frontend/ ships it as a collection; nothing is carried twice.

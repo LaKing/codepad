@@ -1,5 +1,10 @@
 {
+  "name": "boilerplate--codepad-modules-git",
+  "private": true,
+  "engines": {
+    "node": ">=26 <27"
+  },
   "dependencies": {
-    "diff": "^7.0.0"
+    "diff": "^10.0.1"
   }
 }

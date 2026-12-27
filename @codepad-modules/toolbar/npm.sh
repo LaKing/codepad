@@ -1,1 +1,1 @@
-npm install ansi_up@^6
+npm install ansi_up

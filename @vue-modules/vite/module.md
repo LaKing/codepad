@@ -78,7 +78,7 @@ Build names derived from thread roles:
 
 ## Pitfalls
 
-- The build target is `include/build-target.mjs` (es2022), never Vite's es2020 default: esbuild 0.25.9 lowering logical assignment miscompiles already-minified dependencies (xterm.js 6.0's requestMode threw `ReferenceError` on every DECRQM query, freezing the codepad terminal). Lowering it again fails `selftest@worker/build-target.mjs`.
+- The build target is `include/build-target.mjs` (es2022), never Vite's browser default: esbuild 0.25.9 lowered logical assignment wrongly in already-minified dependencies (xterm.js 6.0's requestMode threw `ReferenceError` on every DECRQM query, freezing the codepad terminal). Lowering it again fails `selftest@worker/build-target.mjs`.
 - The dev server needs `ß.VITE_SERVE` in addition to `ß.DEV`; bootstep 8000 is otherwise a no-op. `ß.VITE_SERVE_BUILDNAME` selects the served buildname (default: the first buildname). It serves HTTPS on `ß.VITE_PORT` (entry `VITE_PORT` > env `VITE_PORT` > 9000) with HMR, under `strictPort` — a browser types this address, so it is a FIXED listener and two development instances on one host each declare their own.
 - `frontendDependencies` fails the whole build with exit 108 when a Vue file has an unresolvable `@/<module>` import or `impose()` target.
 - `frontendDependencies` never writes `ß`: it writes `available-modules.mjs` and returns the graph. Only builder bootstep 4500 publishes `ß.frontendDependencies`, because `@boilerplate/core/seal.mjs` makes every top-level `ß` binding read-only at boot end while `Object.isFrozen(ß)` stays false; a post-boot scan (vite-hmr rebuild) that assigned it threw "Cannot assign to read only property". `selftest@builder/frontend-dependencies-sealed.mjs` pins this.

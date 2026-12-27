@@ -79,8 +79,8 @@ The result is a snapshot. Later changes in the original application require a ne
 
 ### What changes on disk
 
-1. The installer uses compatible native tools it finds, including Homebrew Node 22 when available.
-   It downloads missing Node 22 with headers, jq, Bash 5.3, GNU coreutils, mongod and mongosh as needed.
+1. The installer uses compatible native tools it finds, including Homebrew Node 26 when available.
+   It downloads missing Node 26 with headers, jq, Bash 5.3, GNU coreutils, mongod and mongosh as needed.
    It checks the pinned SHA-256 values before use and checks the signatures of the MongoDB executables.
    It builds Bash and the required GNU utilities when the existing versions do not meet the requirements.
 2. The framework stores private tools and compiled helpers under `runtime/platform`.

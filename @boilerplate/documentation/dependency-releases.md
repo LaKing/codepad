@@ -25,7 +25,7 @@ Stages two and three are planned below.
 - **One Node major per project** in `@boilerplate/node-version`. The installer
   installs that major (`nvm install --no-use <major>`), resolves its executable
   explicitly (`nvm which <major>`, never the account default) and writes it into
-  the service unit; `starter.sh` refuses another major. Every manifest carries
+  the service unit. A full deployment whose pin changed runs that installer too; `starter.sh` refuses another major. Every manifest carries
   `engines.node` for the pinned major and installation uses `--engine-strict`.
 - **Boot verifies, never installs.** `dependencies.mjs verify` (run by
   `starter.sh` before forking and again by the vite builder for the frontend)
@@ -53,18 +53,17 @@ Stages two and three are planned below.
   `"<name>@<version>": { "run": true|false, "reason": "…" }`. Only `run: true`
   entries are rebuilt afterwards (`npm rebuild <name>@<version>`), and each
   names a `use` statement that exercises the native part its script provides
-  or selects (esbuild transforms through its platform binary, sharp renders a
-  PNG, bcrypt hashes, zeromq opens a socket); it runs against the loaded
+  or selects (zeromq opens a socket, bcrypt hashes); it runs against the loaded
   package in the installed tree and the stamp is written only if all pass.
-  Importing alone is not enough: esbuild imports without its binary. A use
+  Importing alone is not enough: a package can load its native part on first use. A use
   check proves the installed native part works, not that the script ran —
   zeromq, for example, loads its shipped prebuild without it. An unreviewed entry, or a review for a
   version the lock no longer has, fails `install`, `validate` and
   `consistency`, so a lock update that brings a new or changed script needs a
   reviewed line first: read the package's script at that version, record
   whether the project needs its effect and why. No blanket allowance exists.
-  Current reviews run zeromq, sharp, bcrypt and esbuild (prebuilt binaries
-  from the lock, selected or checked by the script) and skip protobufjs (a
+  Current reviews run zeromq and bcrypt (prebuilt binaries,
+  selected or checked by the script) and skip protobufjs (a
   version-scheme warning), @firebase/util (acts only with
   `FIREBASE_WEBAPP_CONFIG`, which is never set), fastify-socket.io
   (`npx only-allow pnpm` guard) and fsevents (macOS only).

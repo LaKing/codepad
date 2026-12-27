@@ -142,6 +142,11 @@ function testSystemPackageScripts() {
         const changed = ["@a-modules/added/dnf.sh", "@a-modules/changed/dnf.sh", "App-modules/added/dnf.sh"];
         assert.deepEqual(receipts.systemPackageScripts(receipt, previous), changed, "new and changed run; unchanged, removed and nested scripts do not");
         assert.deepEqual(receipts.systemPackageScripts(receipt, receipt), [], "an unchanged tree runs none");
+        const pin = (major) => ({ files: { "@boilerplate/node-version": { sha256: major }, "@installation-modules/nodejs/dnf.sh": { sha256: "same" }, "@a-modules/other/dnf.sh": { sha256: "same" } } });
+        assert.deepEqual(receipts.systemPackageScripts(pin("26"), pin("22")), ["@installation-modules/nodejs/dnf.sh"], "a changed Node pin runs the unchanged Node installer alone");
+        assert.deepEqual(receipts.systemPackageScripts(pin("26"), pin("26")), [], "an unchanged pin runs nothing");
+        const policy = (sha256) => ({ files: { "@installation-modules/mongodb/version-policy.sh": { sha256 }, "@installation-modules/mongodb/dnf.sh": { sha256: "same" }, "@installation-modules/nodejs/dnf.sh": { sha256: "same" } } });
+        assert.deepEqual(receipts.systemPackageScripts(policy("8.3.18"), policy("8.3.8")), ["@installation-modules/mongodb/dnf.sh"], "a changed MongoDB decision runs the unchanged MongoDB installer alone");
         const all = ["@a-modules/added/dnf.sh", "@a-modules/changed/dnf.sh", "@a-modules/unchanged/dnf.sh", "App-modules/added/dnf.sh"];
         assert.deepEqual(receipts.systemPackageScripts(receipt, null), all, "without a previous receipt every module script runs");
         assert.equal(receipts.readPreviousReceipt(path.join(root, "absent.json")), null);
